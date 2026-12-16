@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101426">
+  <meta name="description" content="Find official past-paper resources for Cambridge International, Pearson Edexcel, OxfordAQA, IB and AP. Search by board, qualification, subject or syllabus code, then continue to the exam board's source.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="LevelUp | International Past Papers & Study Resources">
+  <meta property="og:description" content="Search official international examination resource portals by board, qualification and subject.">
+  <meta name="twitter:card" content="summary">
+  <title>International Past Papers & Study Resources | LevelUp</title>
+  <link rel="icon" href="data:,">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebSite","name":"LevelUp International Study Hub","description":"An independent directory helping students find official examination-board past-paper and assessment resources.","inLanguage":"en","about":[{"@type":"Thing","name":"Cambridge International examinations"},{"@type":"Thing","name":"International examination past papers"}]}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#dashboard"><span class="brand-mark">L</span><span>level<span class="accent">up</span><small>INTERNATIONAL STUDY HUB</small></span></a>
+    <div class="side-label">WORKSPACE</div>
+    <button class="nav active" data-page="dashboard">◫ <span>Overview</span></button>
+    <button class="nav" data-page="papers">▤ <span>Past papers</span><b class="nav-count">6</b></button>
+    <button class="nav" data-page="resources">▧ <span>Resources</span></button>
+    <button class="nav" data-page="planner">▦ <span>Study planner</span></button>
+    <button class="nav" data-page="calculator">◴ <span>Grade calculator</span></button>
+    <div class="side-label second">COMMUNITY</div>
+    <button class="nav" data-page="submit">＋ <span>Submit resource</span></button>
+    <button class="nav" data-page="admin">⚙ <span>Admin review</span><i class="pending-dot"></i></button>
+    <div class="sidebar-bottom"><div class="help-card"><div class="help-icon">✦</div><b>Study smarter</b><p>Find trusted resources and plan your next study session.</p><button data-page="papers">Explore papers ↗</button></div><div class="profile"><div class="avatar" id="sideAvatar">G</div><div><b id="sideName">Guest learner</b><small id="sideStatus">Free access</small></div><span class="more">•••</span></div></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><button class="mobile-menu" id="menuBtn" aria-label="Open menu">☰</button><div class="crumb">Workspace <span>/</span> <b id="crumbName">Overview</b></div><div class="top-actions"><span class="status"><i></i> All systems ready</span><button class="icon-btn" title="Notifications">♧</button><button class="user-chip" id="accountBtn" type="button"><b id="accountInitial">G</b> <span id="accountLabel">Sign in</span></button></div></header>
+    <section class="page active-page" id="page-dashboard">
+      <div class="welcome"><div><div class="eyebrow">YOUR LEARNING SPACE</div><h1>Make your next grade <span class="gradient">your best one.</span></h1><p>Past papers, trusted resources and study tools — all in one place.</p></div><div class="welcome-art"><div class="orb orb1"></div><div class="orb orb2"></div><div class="book">✧</div><span class="art-label">LEARN · PRACTISE · IMPROVE</span></div></div>
+      <div class="stats"><div class="stat"><span class="stat-icon purple">▤</span><div><small>EXAM BOARDS</small><strong>6</strong><p>International pathways</p></div></div><div class="stat"><span class="stat-icon blue">◈</span><div><small>STUDY LEVELS</small><strong>6</strong><p>From IGCSE to AP</p></div></div><div class="stat"><span class="stat-icon green">↗</span><div><small>STUDY TOOLS</small><strong>3</strong><p>Plan, calculate, track</p></div></div><div class="stat"><span class="stat-icon orange">♧</span><div><small>COMMUNITY</small><strong>Open</strong><p>Contribute resources</p></div></div></div>
+      <div class="section-heading"><div><div class="eyebrow">QUICK ACCESS</div><h2>Pick up where you left off</h2></div><button class="text-btn" data-page="papers">Browse library ↗</button></div>
+      <div class="quick-grid"><button class="quick-card" data-page="papers"><span class="quick-icon violet">▤</span><b>Past paper library</b><p>Find question papers, mark schemes and more.</p><span class="card-link">Explore library ↗</span></button><button class="quick-card" data-page="planner"><span class="quick-icon cyan">▦</span><b>Study planner</b><p>Organise your revision into manageable sessions.</p><span class="card-link">Plan study ↗</span></button><button class="quick-card" data-page="calculator"><span class="quick-icon lime">◴</span><b>Grade calculator</b><p>Work out your overall or weighted percentage.</p><span class="card-link">Calculate grades ↗</span></button></div>
+      <div class="section-heading board-heading"><div><div class="eyebrow">START WITH YOUR BOARD</div><h2>Examination boards</h2><p>Cambridge is our primary focus. Other major boards are supported too.</p></div></div>
+      <div class="board-grid" id="boardCards"></div>
+      <div class="notice"><span>ⓘ</span><div><b>About past paper availability</b><p>Availability varies by board, subject and exam session. This hub links to official or authorised sources; it does not claim that every historical paper is publicly released.</p></div></div>
+    </section>
+    <section class="page" id="page-papers">
+      <div class="page-head"><div><div class="eyebrow">EXAM PRACTICE</div><h1>Past paper <span class="gradient">library</span></h1><p>Search across major international boards, with Cambridge International prioritised.</p></div><span class="pill primary-pill">CAIE first</span></div>
+      <div id="directPapers"></div>
+      <div class="filter-panel"><label class="search-wrap" for="paperSearch">⌕ <input id="paperSearch" type="search" autocomplete="off" aria-label="Search official past-paper resources" placeholder="Try Mathematics 9709, Physics, AS Level or mark schemes..."></label><div class="filters"><label class="sr-only" for="boardFilter">Examination board</label><select id="boardFilter"><option value="all">All boards</option></select><label class="sr-only" for="levelFilter">Qualification level</label><select id="levelFilter"><option value="all">All qualifications</option><option>IGCSE</option><option>O Level</option><option>AS Level</option><option>A Level</option><option>IB Diploma</option><option>AP</option></select><label class="sr-only" for="subjectFilter">Subject</label><select id="subjectFilter"><option value="all">All subjects</option></select><label class="sr-only" for="typeFilter">Resource type</label><select id="typeFilter"><option value="all">All resource types</option><option>Question papers</option><option>Mark schemes</option><option>Examiner reports</option><option>Grade thresholds</option><option>Specimen papers</option></select><button class="secondary-btn" id="clearPaperFilters" type="button">Clear filters</button></div></div>
+      <div class="library-meta"><span id="resultCount" aria-live="polite">Showing official resource portals</span><span><b>Official-source directory</b></span></div><div class="paper-grid" id="paperGrid"></div>
+      <section class="seo-copy" aria-labelledby="paper-help-title"><h2 id="paper-help-title">How to find international past papers</h2><p>Choose an examination board, qualification and subject, or search using a syllabus code such as <strong>9709</strong> for Cambridge International Mathematics. LevelUp is an independent directory: search results take you to the relevant official examination-board resource portal. They are not a verified catalogue of individual PDF papers.</p><h3>Cambridge International past papers</h3><p>For Cambridge International, use the official qualification pages and your school's authorised support resources. Public availability differs by subject, exam series and year. Some question papers, mark schemes and examiner reports may require school access.</p><p><a href="https://www.cambridgeinternational.org/programmes-and-qualifications/" target="_blank" rel="noopener noreferrer">Cambridge International qualifications and subject information</a> · <a href="https://schoolsupporthub.cambridgeinternational.org/" target="_blank" rel="noopener noreferrer">Cambridge School Support Hub</a></p></section>
+      <div class="notice"><span>ⓘ</span><div><b>Copyright and access</b><p>Paper links open the relevant examination board's official resource area. Some boards restrict past papers to registered schools, teachers or subscribers.</p></div></div>
+    </section>
+    <section class="page" id="page-resources">
+      <div class="page-head"><div><div class="eyebrow">LEARNING MATERIALS</div><h1>Resource <span class="gradient">library</span></h1><p>Curated revision support, organised by qualification and subject.</p></div><button class="primary-btn" data-page="submit">＋ Submit a resource</button></div>
+      <div class="resource-grid"><article class="resource-card"><div class="resource-top lilac">✦</div><div class="resource-body"><span class="tag">CAMBRIDGE · AS & A2</span><h3>Revision notes & topic guides</h3><p>Use approved teacher, school and publisher resources to review key concepts.</p><a href="https://www.cambridgeinternational.org/programmes-and-qualifications/" target="_blank" rel="noopener">Explore Cambridge qualifications ↗</a></div></article><article class="resource-card"><div class="resource-top bluebg">▤</div><div class="resource-body"><span class="tag">EXAM PREPARATION</span><h3>Past paper practice</h3><p>Practise with official question papers and check your work against mark schemes.</p><button class="inline-link" data-page="papers">Open past papers ↗</button></div></article><article class="resource-card"><div class="resource-top mint">◎</div><div class="resource-body"><span class="tag">STUDY SKILLS</span><h3>Study strategies</h3><p>Build a realistic revision routine, use active recall and review progress regularly.</p><a href="https://www.cambridgeinternational.org/support-and-training-for-schools/" target="_blank" rel="noopener">Cambridge support ↗</a></div></article></div>
+      <div class="section-heading"><div><div class="eyebrow">COMMUNITY CONTRIBUTIONS</div><h2>Share a useful resource</h2><p>Contributions are reviewed before they become public.</p></div><button class="secondary-btn" data-page="submit">Submit resource</button></div>
+      <div id="approvedList"></div>
+    </section>
+    <section class="page" id="page-planner">
+      <div class="page-head"><div><div class="eyebrow">STAY CONSISTENT</div><h1>Study <span class="gradient">planner</span></h1><p>Create a simple daily revision checklist. Your entries stay in this browser.</p></div></div>
+      <div class="tool-card"><h2>Add a study task</h2><form id="taskForm" class="task-form"><input id="taskInput" required placeholder="e.g. Revise Mechanics — moments"><select id="taskSubject"><option>Mathematics</option><option>Physics</option><option>Computer Science</option><option>English</option><option>Other</option></select><input id="taskDate" type="date"><button class="primary-btn">Add task ＋</button></form><div class="task-summary"><b>Your revision tasks</b><span id="taskSummary">0 tasks</span></div><div id="taskList" class="task-list"><div class="empty">No tasks yet. Add your first study session above.</div></div></div>
+    </section>
+    <section class="page" id="page-calculator">
+      <div class="page-head"><div><div class="eyebrow">KNOW YOUR PROGRESS</div><h1>Grade <span class="gradient">calculator</span></h1><p>Calculate a weighted percentage from component marks. This is not an official grade predictor.</p></div></div>
+      <div class="tool-card calc-card"><h2>Weighted mark calculator</h2><p class="muted">Enter your achieved mark and maximum mark for each component. Add weights (totalling 100) for a weighted result, or leave them all blank.</p><div id="components"><div class="component-row"><input aria-label="Component name" value="Component 1"><input type="number" min="0" step="any" aria-label="Your mark" placeholder="Your mark" class="got"><input type="number" min="1" step="any" aria-label="Maximum mark" placeholder="Max mark" class="max"><input type="number" min="0" max="100" step="any" aria-label="Weight percent" placeholder="Weight %" class="weight"><button type="button" class="delete-btn" aria-label="Remove component">✕</button></div><div class="component-row"><input aria-label="Component name" value="Component 2"><input type="number" min="0" step="any" aria-label="Your mark" placeholder="Your mark" class="got"><input type="number" min="1" step="any" aria-label="Maximum mark" placeholder="Max mark" class="max"><input type="number" min="0" max="100" step="any" aria-label="Weight percent" placeholder="Weight %" class="weight"><button type="button" class="delete-btn" aria-label="Remove component">✕</button></div></div><div class="calc-actions"><button class="secondary-btn" id="addComponent">＋ Add component</button><button class="primary-btn" id="calculate">Calculate result</button></div><div class="result-box" id="calcResult"><small>WEIGHTED PERCENTAGE</small><strong>—</strong><span>Enter your component marks to calculate.</span></div><p class="fine-print">Cambridge and other boards use subject-specific grade boundaries, weighting and aggregation rules. Always check the official syllabus and grade thresholds.</p></div>
+    </section>
+    <section class="page" id="page-submit">
+      <div class="page-head"><div><div class="eyebrow">COMMUNITY CONTRIBUTION</div><h1>Submit a <span class="gradient">resource</span></h1><p>Help other learners discover useful, legitimate study materials.</p></div></div>
+      <div class="form-layout"><form class="tool-card submit-form" id="submissionForm"><label>Resource title<input id="subTitle" required placeholder="e.g. AS Physics revision notes"></label><div class="form-two"><label>Examination board<select id="subBoard"></select></label><label>Qualification<select id="subLevel"><option>IGCSE</option><option>O Level</option><option>AS Level</option><option>A Level</option><option>IB Diploma</option><option>AP</option></select></label></div><div class="form-two"><label>Subject<input id="subSubject" required placeholder="e.g. Physics"></label><label>Resource type<select id="subType"><option>Revision notes</option><option>Question papers</option><option>Mark schemes</option><option>Examiner reports</option><option>Video lesson</option><option>Other</option></select></label></div><label>Resource URL<input id="subUrl" type="url" required placeholder="https://..."></label><label>Short description<textarea id="subDescription" rows="3" placeholder="What makes this resource useful?"></textarea></label><label class="checkline"><input id="rightsCheck" type="checkbox" required> I confirm this is a legitimate link and I have permission to share it.</label><button class="primary-btn">Send for admin review ↗</button><p class="fine-print">Submissions are stored locally in this demo. Connect Supabase for shared community submissions and secure moderation.</p></form><aside class="side-info"><div class="info-icon">✓</div><h3>Reviewed before publishing</h3><p>New resources enter a pending queue. An administrator checks relevance, source quality and sharing permissions before approval.</p><div class="steps"><div><b>01</b><span>Submit a resource</span></div><div><b>02</b><span>Admin review</span></div><div><b>03</b><span>Approved resources go public</span></div></div></aside></div>
+    </section>
+    <section class="page" id="page-admin">
+      <div class="page-head"><div><div class="eyebrow">CONTENT MANAGEMENT</div><h1>Admin <span class="gradient">review</span></h1><p>Demo moderation panel. Production admin permissions must be enforced by the backend.</p></div><span class="pill warning-pill">Demo mode</span></div>
+      <div class="admin-warning">⚠ This local demo does not provide secure authentication. Do not use a client-side password or browser storage as real admin security. Configure Supabase Auth and Row Level Security using the included SQL before deploying publicly.</div>
+      <div class="admin-stats"><div><small>PENDING</small><b id="pendingCount">0</b></div><div><small>APPROVED</small><b id="approvedCount">0</b></div><div><small>REJECTED</small><b id="rejectedCount">0</b></div></div><div class="review-list" id="reviewList"><div class="empty">No submissions yet.</div></div>
+    </section>
+    <footer><span>© 2026 LevelUp Study Hub</span><span>Independent student resource directory · Not affiliated with any exam board</span></footer>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <dialog id="authDialog" aria-labelledby="authTitle">
+    <button type="button" id="authClose" aria-label="Close">✕</button>
+    <h2 id="authTitle">Sign in</h2>
+    <button type="button" class="secondary-btn" id="googleBtn">Continue with Google</button>
+    <form id="authForm">
+      <label id="emailField">Email<input id="authEmail" type="email" autocomplete="email" required></label>
+      <label>Password<input id="authPass" type="password" required></label>
+      <button class="primary-btn" id="authSubmit">Sign in</button>
+    </form>
+    <button type="button" class="link" id="forgotBtn">Forgot password?</button>
+    <button type="button" class="link" id="authSwitch">New here? Create an account</button>
+    <button type="button" class="secondary-btn" id="guestBtn">Continue as guest</button>
+    <p id="authMsg" role="status"></p>
+  </dialog>
+  <script src="app.js"></script>
+  <script src="papers.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="auth.js"></script>
+</body></html>
