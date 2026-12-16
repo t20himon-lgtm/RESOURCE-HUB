@@ -101,3 +101,4 @@ a.pc-link:hover,a.pc-link:focus-visible{border-color:#a99aff;transform:translate
 button.pc-link:hover,button.pc-link:focus-visible{border-color:#a99aff}
 .pc-files{display:grid;gap:8px;margin-top:12px}.pc-extra{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px}
 .pc-files .pdb-info{flex:1;min-width:200px}
+.pc-boards{margin-bottom:8px}.pc-boards .pc-tab.on{background:#2b3b63;border-color:#75d8e9}
