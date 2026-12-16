@@ -11,27 +11,17 @@
 
 Accounts are real once set up. Study tasks, submissions and the admin demo are still stored only in the browser.
 
-# Deploy on Cloudflare (static)
-
-Works for both Workers (static assets) and Pages. The key is injected at **build time**.
+# Deploy on Cloudflare Workers
 
 1. Push this folder to GitHub (public is fine: no keys are in the repo).
-2. Cloudflare dashboard > Workers & Pages > Create > connect the Git repo.
-3. Edit `name` in `wrangler.jsonc` so it matches your Worker's name.
-4. Build settings:
-   - Build command: `node build.mjs`
-   - Deploy command: `npx wrangler deploy`
-   - (Pages instead of Workers: build output directory `dist`, no deploy command)
-5. Add the variables as **build** variables, not runtime ones:
-   - Workers: your Worker > Settings > Build > Variables and secrets
-   - Pages: Settings > Variables and Secrets
+2. Cloudflare > Workers & Pages > connect the repo. Keep `name` in `wrangler.jsonc` equal to your Worker name.
+3. Deploy command: `npx wrangler deploy` (the build runs automatically via `wrangler.jsonc`).
+4. Worker > Settings > Variables and secrets (available because `worker.js` exists): add
    - `SUPABASE_URL` = your Project URL
    - `SUPABASE_ANON_KEY` = your anon / publishable key
-   (Runtime variables are disabled on static-assets Workers; that is expected.)
-6. Redeploy. Then add your `*.workers.dev` (or custom) address to Supabase
-   Authentication > URL Configuration (Site URL and Redirect URLs).
+5. Add your `*.workers.dev` address to Supabase Authentication > URL Configuration (Site URL and Redirect URLs).
 
-`build.mjs` writes `dist/config.js` from those variables during the build.
+`worker.js` serves `/config.js` from those variables at request time.
 
 ## Important: the anon key is public by design
 Any browser-based Supabase app sends the anon key to every visitor, so it can be

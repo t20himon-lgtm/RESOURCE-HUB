@@ -1,6 +1,12 @@
 {
-  // "name" must match your Worker's name in the Cloudflare dashboard.
-  "name": "levelup",
+  // "name" must match your Worker's name in Cloudflare (resource-hub).
+  "name": "resource-hub",
+  "main": "worker.js",
   "compatibility_date": "2026-12-16",
-  "assets": { "directory": "./dist" }
+  "build": { "command": "node build.mjs" },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/config.js"]
+  }
 }

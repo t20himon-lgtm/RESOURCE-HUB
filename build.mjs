@@ -27,7 +27,7 @@ rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist", { recursive: true });
 
 const skip = new Set(["dist", "node_modules", ".git", "build.mjs", "config.js", "config.example.js",
-  ".gitignore", "wrangler.jsonc", "README.md", "SUPABASE_SETUP.md", "package.json"]);
+  ".gitignore", "wrangler.jsonc", "worker.js", "README.md", "SUPABASE_SETUP.md", "package.json"]);
 for (const name of readdirSync(".")) {
   if (!skip.has(name)) cpSync(name, `dist/${name}`, { recursive: true });
 }

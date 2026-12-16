@@ -1,5 +1,6 @@
 {
   "name": "levelup",
   "private": true,
+  "type": "module",
   "scripts": { "build": "node build.mjs" }
 }
