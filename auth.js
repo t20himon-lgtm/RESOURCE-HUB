@@ -5,6 +5,7 @@
   const db = supabaseUrl && supabaseKey && window.supabase ? window.supabase.createClient(supabaseUrl, supabaseKey) : null;
   const home = location.origin + location.pathname;
   let user = null, mode = "in";
+  window.levelupDb = db;
   const say = t => { msg.textContent = t; };
 
   function setMode(m) {
@@ -22,6 +23,8 @@
   }
 
   function render() {
+    window.levelupUser = user;
+    window.dispatchEvent(new CustomEvent("levelup-auth", { detail: { user } }));
     const name = user ? (user.user_metadata?.full_name || user.email) : "Guest";
     const initial = name[0].toUpperCase();
     $("#accountInitial").textContent = $("#sideAvatar").textContent = initial;

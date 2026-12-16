@@ -43,6 +43,45 @@
     </section>
     <section class="page" id="page-papers">
       <div class="page-head"><div><div class="eyebrow">EXAM PRACTICE</div><h1>Past paper <span class="gradient">library</span></h1><p>Search across major international boards, with Cambridge International prioritised.</p></div><span class="pill primary-pill">CAIE first</span></div>
+      <section class="paper-db" id="paperDb" aria-labelledby="paperDbTitle">
+        <div class="section-heading"><div><div class="eyebrow">PAPER DATABASE</div><h2 id="paperDbTitle">Search individual papers</h2><p>Each result opens the official file on the exam board's site. LevelUp stores only the link, never the paper.</p></div></div>
+        <div class="filter-panel"><label class="search-wrap" for="pdbSearch">⌕ <input id="pdbSearch" type="search" autocomplete="off" placeholder="Search title, subject or syllabus code, e.g. 9709"></label>
+          <div class="filters">
+            <select id="pdbBoard" aria-label="Board"><option value="">All boards</option></select>
+            <select id="pdbLevel" aria-label="Qualification"><option value="">All qualifications</option><option>IGCSE</option><option>O Level</option><option>AS Level</option><option>A Level</option><option>IB Diploma</option><option>AP</option></select>
+            <select id="pdbSubject" aria-label="Subject"><option value="">All subjects</option></select>
+            <select id="pdbYear" aria-label="Year"><option value="">All years</option></select>
+            <select id="pdbSession" aria-label="Session"><option value="">All sessions</option><option>Feb/Mar</option><option>May/Jun</option><option>Oct/Nov</option><option>Specimen</option><option>Other</option></select>
+            <select id="pdbType" aria-label="Document type"><option value="">All types</option><option value="question_paper">Question papers</option><option value="mark_scheme">Mark schemes</option><option value="examiner_report">Examiner reports</option><option value="insert">Inserts</option><option value="grade_thresholds">Grade thresholds</option><option value="specimen">Specimen papers</option><option value="other">Other</option></select>
+            <button class="secondary-btn" id="pdbClear" type="button">Clear</button>
+          </div></div>
+        <div class="library-meta"><span id="pdbCount" aria-live="polite">Loading papers…</span><span><b>Official links only</b></span></div>
+        <div id="pdbList" class="pdb-list"></div>
+        <div class="pdb-more"><button class="secondary-btn" id="pdbMore" type="button" hidden>Load more</button></div>
+        <div class="tool-card pdb-admin" id="pdbAdmin" hidden>
+          <h2>Admin: add papers</h2>
+          <p class="muted">Visible only to signed-in admins. Everything here is checked again by the database rules, so a non-admin cannot add papers even by editing the page.</p>
+          <form id="pdbForm" class="pdb-form">
+            <input id="pfTitle" required minlength="3" placeholder="Title, e.g. Mathematics 9709 Paper 11 June 2024 Question Paper">
+            <select id="pfBoard" required></select>
+            <select id="pfLevel" required><option>IGCSE</option><option>O Level</option><option>AS Level</option><option selected>A Level</option><option>IB Diploma</option><option>AP</option></select>
+            <input id="pfSubject" required placeholder="Subject, e.g. Mathematics">
+            <input id="pfCode" placeholder="Syllabus code, e.g. 9709">
+            <input id="pfYear" type="number" min="1980" max="2100" required placeholder="Year">
+            <select id="pfSession" required><option>May/Jun</option><option>Oct/Nov</option><option>Feb/Mar</option><option>Specimen</option><option>Other</option></select>
+            <input id="pfPaper" placeholder="Paper, e.g. 11">
+            <select id="pfType" required><option value="question_paper">Question paper</option><option value="mark_scheme">Mark scheme</option><option value="examiner_report">Examiner report</option><option value="insert">Insert</option><option value="grade_thresholds">Grade thresholds</option><option value="specimen">Specimen</option><option value="other">Other</option></select>
+            <input id="pfUrl" type="url" required placeholder="https:// official link">
+            <button class="primary-btn" type="submit">Add paper</button>
+          </form>
+          <h3>Bulk import (CSV)</h3>
+          <p class="muted">Columns: <code>board,qualification,subject,syllabus_code,year,session,paper_code,doc_type,title,url,notes</code>. See <code>papers-seed.csv</code>. Existing links are skipped.</p>
+          <input id="pdbFile" type="file" accept=".csv,text/csv">
+          <textarea id="pdbCsv" rows="5" placeholder="…or paste CSV here"></textarea>
+          <button class="primary-btn" id="pdbImport" type="button">Import CSV</button>
+          <p id="pdbMsg" class="muted" role="status"></p>
+        </div>
+      </section>
       <div id="directPapers"></div>
       <div class="filter-panel"><label class="search-wrap" for="paperSearch">⌕ <input id="paperSearch" type="search" autocomplete="off" aria-label="Search official past-paper resources" placeholder="Try Mathematics 9709, Physics, AS Level or mark schemes..."></label><div class="filters"><label class="sr-only" for="boardFilter">Examination board</label><select id="boardFilter"><option value="all">All boards</option></select><label class="sr-only" for="levelFilter">Qualification level</label><select id="levelFilter"><option value="all">All qualifications</option><option>IGCSE</option><option>O Level</option><option>AS Level</option><option>A Level</option><option>IB Diploma</option><option>AP</option></select><label class="sr-only" for="subjectFilter">Subject</label><select id="subjectFilter"><option value="all">All subjects</option></select><label class="sr-only" for="typeFilter">Resource type</label><select id="typeFilter"><option value="all">All resource types</option><option>Question papers</option><option>Mark schemes</option><option>Examiner reports</option><option>Grade thresholds</option><option>Specimen papers</option></select><button class="secondary-btn" id="clearPaperFilters" type="button">Clear filters</button></div></div>
       <div class="library-meta"><span id="resultCount" aria-live="polite">Showing official resource portals</span><span><b>Official-source directory</b></span></div><div class="paper-grid" id="paperGrid"></div>
@@ -94,4 +133,5 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
   <script src="auth.js"></script>
+  <script src="paperdb.js"></script>
 </body></html>

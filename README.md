@@ -11,7 +11,7 @@ A responsive, no-build static web application for a multi-board study resource d
 ## Included
 
 - Overview dashboard and board directory.
-- Past-paper portal directory with instant keyword search and board, qualification, subject and resource-type filters.
+- Searchable past-paper link database (Supabase) with admin add/CSV import, plus the portal directory with instant keyword search and board, qualification, subject and resource-type filters.
 - Searchable Cambridge syllabus-code keywords for common subjects (including 9709, 9702 and 9618).
 - SEO metadata, social sharing metadata, accessible filter labels and WebSite structured data.
 - Search-engine-readable guidance explaining the official-source directory model.
