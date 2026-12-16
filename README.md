@@ -24,6 +24,10 @@ A responsive, no-build static web application for a multi-board study resource d
 - Responsive desktop and mobile layout.
 - Supabase SQL starter schema and setup notes.
 
+## PapaCambridge subject directory
+
+`papacambridge-data.js` lists every CAIE subject and syllabus code (AS & A Level, IGCSE, O Level) with the page slug on pastpapers.papacambridge.com, taken from that site's own index pages. `papacambridge.js` renders it at the top of the Past papers page (level tabs + search), and Browse > CAIE > subject adds an "Open on PapaCambridge" link. PapaCambridge is a third-party site, so these links are kept separate from the official-source database, which still only accepts exam-board URLs. Picking a subject shows its years, then the paper types (question papers, mark schemes, inserts, grade thresholds, examiner reports), then each paper with **View PDF** (PapaCambridge's viewer page) and **Download** (PapaCambridge's own download link). The browser can't read PapaCambridge directly, so `worker.js` exposes `/api/papa?slug=...`, which fetches that one PapaCambridge listing page (fixed host, slug-validated, cached 1 hour) and `papa-parse.mjs` turns it into JSON. It needs the Worker, so it works on the deployed site or with `npx wrangler dev`, not by opening index.html as a file; without it the page falls back to a link. LevelUp never copies or re-hosts the PDFs. Subjects PapaCambridge marks "No Content Available" are shown greyed out. To refresh, re-read the three index pages and regenerate the data file.
+
 ## Past-paper browse + bulk import
 
 - `supabase/papers.sql` creates the `papers` table, RLS and the two small views the Browse tabs use. Run it after `schema.sql`.

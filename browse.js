@@ -41,6 +41,8 @@
   const searchUrl = (cfg, term, month, year, what) => "https://www.google.com/search?q=" +
     encodeURIComponent(`${cfg.site} ${term} ${month} ${year} ${what}`.replace(/\s+/g, " ").trim());
   const db = () => window.levelupDb || null;
+  const papaBox = () => { const u = S.board === "caie" && window.papaFind ? window.papaFind(S.level, S.code) : "";
+    return u ? `<p><a class="paper-pdf" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open ${esc(S.subject)}${S.code ? " " + esc(S.code) : ""} papers on PapaCambridge ↗</a> <small class="muted">third-party site</small></p>` : ""; };
   const bName = id => (boards.find(b => b.id === id) || {}).name || id;
   let token = 0;
 
@@ -83,7 +85,7 @@
         (data || []).forEach(r => (years[r.year] ||= []).push(r.session));
       }
       if (id !== token) return;
-      return draw(tiles(Object.entries(years).sort((a, b) => b[0] - a[0]).map(([y, ss]) =>
+      return draw(papaBox() + tiles(Object.entries(years).sort((a, b) => b[0] - a[0]).map(([y, ss]) =>
         tile(y, ss.length ? ss.sort((a, b) => SESS.indexOf(a) - SESS.indexOf(b)).join(" · ") : "Search official site", { ...S, year: y }))));
     }
     let data = [];
@@ -115,7 +117,7 @@
       <div class="pb-scroll"><table class="pb-table"><thead><tr><th>Session</th><th>Question papers</th><th>Mark schemes</th><th>Other</th></tr></thead><tbody>` +
       cfg.sessions.map(([label, word]) => { const a = (w, l) => `<a class="paper-pdf" href="${esc(searchUrl(cfg, term, word, S.year, w))}" target="_blank" rel="noopener noreferrer">${l}</a>`;
         return `<tr><th scope="row">${esc(label)}</th><td>${a(cfg.noMonth ? "free-response questions" : "question paper", "Search QP")}</td><td>${a(cfg.noMonth ? "scoring guidelines" : "mark scheme", "Search MS")}</td><td>${a("examiner report OR insert OR sample responses", "Search SF / ER")}</td></tr>`; }).join("") + `</tbody></table></div>` : "";
-    draw(`<p class="muted">✓ Every saved link points to the exam board's own website. QP = question paper · MS = mark scheme · SF = supporting files (inserts, source files) · ER = examiner report / grade thresholds.</p>` + tables + find);
+    draw(papaBox() + `<p class="muted">✓ Every saved link points to the exam board's own website. QP = question paper · MS = mark scheme · SF = supporting files (inserts, source files) · ER = examiner report / grade thresholds.</p>` + tables + find);
   }
 
   root.addEventListener("click", e => {
