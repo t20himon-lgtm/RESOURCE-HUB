@@ -1,0 +1,6 @@
+{
+  // "name" must match your Worker's name in the Cloudflare dashboard.
+  "name": "levelup",
+  "compatibility_date": "2026-12-16",
+  "assets": { "directory": "./dist" }
+}
