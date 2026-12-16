@@ -9,11 +9,7 @@
   const url = slug => P.base + slug;
   const ok = u => typeof u === "string" && u.startsWith(HOST) ? u : "";   // only ever link to PapaCambridge
   const norm = t => t.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
-  const S = { board: "caie", level: P.levels[0].id, subject: null, session: null, type: "" };
-  // CAIE has the full drill-down. PapaCambridge now runs the other boards from Papafy, so those link to the board's own page there.
-  const BOARDS = [["caie", "Cambridge (CAIE)"], ["aqa", "AQA", "https://papafy.com/aqa/past-papers"], ["edexcel", "Pearson Edexcel", "https://papafy.com/edexcel"],
-    ["ocr", "OCR", "https://papafy.com/ocr"], ["wjec", "WJEC", "https://papafy.com/wjec"], ["ccea", "CCEA", "https://papafy.com/ccea"],
-    ["ib", "IB", "https://papafy.com/ib"], ["sqa", "SQA", "https://papafy.com/sqa"]];
+  const S = { level: P.levels[0].id, subject: null, session: null, type: "" };
   const cache = new Map();
 
   window.papaFind = (lvl, code) => {
@@ -51,42 +47,22 @@
   const levelOf = () => P.levels.find(l => l.id === S.level);
   const subjName = () => `${S.subject.name} ${S.subject.code}`;
 
-  // Pre-U has no bundled list: its subjects are read live from PapaCambridge's Pre-U page.
-  const liveItems = d => d.sessions.map(x => {
-    const m = /^(.*?)[\s\-–]*\(?(\d{4}(?:\s*(?:and|&|,|;)\s*\d{4})*)\)?\s*$/.exec(x.label);
-    return [(m ? m[1] : x.label).replace(/[\s\-–]+$/, "") || x.label, m ? m[2].replace(/\s*(and|,|;)\s*/g, " & ") : "", x.slug, 0];
-  });
-
-  function boardRow() {
-    return `<div class="pc-tabs pc-boards" role="tablist" aria-label="Examination board">${BOARDS.map(([id, name]) =>
-      `<button type="button" role="tab" class="pc-tab${id === S.board ? " on" : ""}" aria-selected="${id === S.board}" data-board="${id}">${esc(name)}</button>`).join("")}</div>`;
-  }
-
-  async function drawList() {
-    if (S.board !== "caie") {
-      const b = BOARDS.find(x => x[0] === S.board);
-      root.innerHTML = boardRow() + `<div class="empty">${esc(b[1])} past papers are on PapaCambridge's Papafy site, not in the Cambridge listing used above.<br>${ext(b[2], "Open " + b[1] + " past papers")}</div>`;
-      return;
-    }
+  function drawList() {
     const L = levelOf();
-    root.innerHTML = boardRow() + `<div class="pc-tabs" role="tablist" aria-label="Qualification">${P.levels.map(l =>
+    root.innerHTML = `<div class="pc-tabs" role="tablist" aria-label="Qualification">${P.levels.map(l =>
       `<button type="button" role="tab" class="pc-tab${l.id === S.level ? " on" : ""}" aria-selected="${l.id === S.level}" data-lvl="${l.id}">${esc(l.label)}${l.items.length ? ` <small>${l.items.length}</small>` : ""}</button>`).join("")}</div>
       <label class="search-wrap" for="papaSearch">⌕ <input id="papaSearch" type="search" autocomplete="off" placeholder="Search a subject or code, e.g. 9709, Physics, Computer Science" aria-label="Search subjects"></label>
       <div class="library-meta"><span id="papaCount" aria-live="polite"></span><span><b>Pick a subject, then a year</b></span></div>
       <div class="pc-grid" id="papaGrid"></div>`;
     const input = $("#papaSearch"), grid = $("#papaGrid"), count = $("#papaCount");
-    if (!L.items.length) {
-      grid.innerHTML = `<p class="muted">Loading ${esc(L.label)} subjects…</p>`;
-      try { L.items = liveItems(await api(L.page)); if (S.level === L.id && S.board === "caie") return drawList(); }
-      catch (e) { grid.innerHTML = `<div class="empty">${esc(e.message)}<br>${ext(url(L.page), "Open " + L.label + " on PapaCambridge")}</div>`; return; }
-    }
     const fill = () => {
       const q = norm(input.value), rows = L.items.map((it, i) => [it, i]).filter(([i]) => !q || norm(i[0] + " " + i[1]).includes(q));
-      count.textContent = `${rows.length} of ${L.items.length} ${L.label} subjects`;
-      grid.innerHTML = ext(url(L.page), `All ${L.label} subjects on PapaCambridge`) + rows.map(([[name, code, slug, nc], i]) => nc
+      count.textContent = L.items.length ? `${rows.length} of ${L.items.length} ${L.label} subjects` : "";
+      grid.innerHTML = ext(url(L.page), `All ${L.label} subjects on PapaCambridge`) + (L.items.length ? rows.map(([[name, code, slug, nc], i]) => nc
         ? `<span class="pc-link pc-off" title="PapaCambridge lists no files for this subject"><b>${esc(name)}</b><small>${esc(code)} · no files</small></span>`
         : `<button type="button" class="pc-link" data-subj="${i}"><b>${esc(name)}</b><small>${esc(code)}</small></button>`).join("")
-        + (!rows.length ? `<div class="empty">No ${esc(L.label)} subject matches “${esc(input.value)}”.</div>` : "");
+        : `<div class="empty">Pre-U subjects are listed on PapaCambridge's own page (link above).</div>`)
+        + (L.items.length && !rows.length ? `<div class="empty">No ${esc(L.label)} subject matches “${esc(input.value)}”.</div>` : "");
     };
     input.addEventListener("input", fill); fill();
   }
@@ -131,7 +107,6 @@
 
   root.addEventListener("click", e => {
     const t = e.target.closest("button"); if (!t) return;
-    if (t.dataset.board) { S.board = t.dataset.board; return drawList(); }
     if (t.dataset.lvl) { S.level = t.dataset.lvl; return drawList(); }
     if (t.dataset.subj !== undefined) { const [name, code, slug] = levelOf().items[+t.dataset.subj]; S.subject = { name, code, slug }; return drawSubject(); }
     if (t.dataset.sess) { S.session = { slug: t.dataset.sess, label: t.dataset.label }; S.type = S.type || "qp"; return drawSession(); }
