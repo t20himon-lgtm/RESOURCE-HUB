@@ -28,3 +28,22 @@ a.board-card{color:inherit;text-decoration:none}
 .component-row input{width:100%}
 .pending-dot[hidden]{display:none}
 @media(max-width:760px){.component-row{grid-template-columns:1fr 1fr 1fr auto}.component-row input:first-child{grid-column:1/-1}}
+
+#authDialog{width:min(360px,calc(100vw - 32px));background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:24px}
+#authDialog::backdrop{background:rgba(5,8,18,.75)}
+#authDialog [hidden]{display:none}
+#authDialog h2{margin:0 0 18px;font:700 20px Manrope}
+#authDialog label{display:block;margin-bottom:12px;font-size:12px}
+#authDialog input{display:block;width:100%;margin-top:6px;padding:10px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+#authDialog .primary-btn,#authDialog .secondary-btn{display:block;width:100%;font-size:13px;margin-bottom:12px}
+#authDialog .link{background:none;border:0;padding:4px 0;color:var(--purple);font-size:12px;display:block}
+#authClose{float:right;background:none;border:0;color:var(--muted);font-size:16px}
+#authMsg{color:var(--orange);font-size:12px;min-height:18px;margin:8px 0 0}
+
+#directPapers{margin:0 0 24px}
+#directPapers h2{font:700 18px Manrope}
+#directPapers details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+#directPapers summary{cursor:pointer;font-weight:700}
+.pdf-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0 0}
+.pdf-row b{min-width:64px}
+.paper-pdf{color:#c8c0ff;border:1px solid #414568;border-radius:7px;padding:7px 11px;text-decoration:none;font-size:12px}

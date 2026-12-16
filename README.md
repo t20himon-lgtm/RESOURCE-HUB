@@ -6,7 +6,7 @@ A responsive, no-build static web application for a multi-board study resource d
 
 1. Extract the ZIP.
 2. Open `index.html` in a modern browser, or serve the folder with VS Code Live Server.
-3. No Node.js installation or API key is required for the local demo.
+3. No Node.js needed. For Google and email login, follow SUPABASE_SETUP.md.
 
 ## Included
 
