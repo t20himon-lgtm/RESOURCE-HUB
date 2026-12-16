@@ -24,6 +24,14 @@ A responsive, no-build static web application for a multi-board study resource d
 - Responsive desktop and mobile layout.
 - Supabase SQL starter schema and setup notes.
 
+## Past-paper browse + bulk import
+
+- `supabase/papers.sql` creates the `papers` table, RLS and the two small views the Browse tabs use. Run it after `schema.sql`.
+- **Browse** (Past papers page): board > qualification > subject > year > table with QP / MS / SF / ER links.
+- Bulk add: `node tools/urls-to-csv.mjs urls.txt --level "A Level" > out.csv`, then paste `out.csv` into Admin > Import CSV.
+- `node tools/fetch-official.mjs --contact you@example.com > cambridge.csv` reads Cambridge's own public subject pages (all IGCSE, O Level, AS & A Level) and writes every file Cambridge lists there. Run it on your computer, slowly; it checks robots.txt. Only publicly listed files appear, so older papers Cambridge does not publish are not included. Check Cambridge's website terms first.
+- The library only fills with links you add. Use links to files the board publishes.
+
 ## Important scope and accuracy notes
 
 This is an official-source directory, not a mirror of every paper ever published. It cannot guarantee that every subject, year, session or paper is publicly available. Examination boards change access rules, and some resources are only available to registered schools or subscribers. The directory does not pretend to index individual years or PDF files. Year, session and paper availability must be checked on each board's official site. The search filters narrow official portals and are not a guarantee that a specific paper exists.

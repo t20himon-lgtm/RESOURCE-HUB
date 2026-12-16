@@ -15,6 +15,12 @@
   const thisYear = new Date().getFullYear();
   for (let y = thisYear; y >= 1990; y--) $("#pdbYear").innerHTML += `<option>${y}</option>`;
 
+  // Official-source rule (the database enforces the same thing).
+  const HOSTS = { caie: ["cambridgeinternational.org"], edexcel: ["pearson.com"], oxfordaqa: ["oxfordaqa.com"], ib: ["ibo.org"],
+    ap: ["collegeboard.org"], uk: ["aqa.org.uk", "ocr.org.uk", "wjec.co.uk", "ccea.org.uk"] };
+  const isOfficial = (board, url) => { try { const u = new URL(url); return u.protocol === "https:" &&
+    (HOSTS[board] || []).some(h => u.hostname === h || u.hostname.endsWith("." + h)); } catch { return false; } };
+  window.levelupIsOfficial = isOfficial;
   const say = t => { $("#pdbMsg").textContent = t; };
   const db = () => window.levelupDb || null;
 
@@ -53,9 +59,8 @@
     const meta = [boardName(p.board), p.qualification, p.syllabus_code, p.year, p.session, p.paper_code ? "Paper " + p.paper_code : ""]
       .filter(Boolean).map(esc).join(" · ");
     return `<div class="pdb-row"><div class="pdb-info"><b>${esc(p.title)}</b><small>${meta}</small></div>
-      <span class="pdb-type">${esc(DOC[p.doc_type] || p.doc_type)}</span>
-      ${url ? `<a class="paper-pdf" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open ↗</a>` : ""}
-      ${admin ? `<button class="delete-btn" data-del="${esc(p.id)}" aria-label="Delete paper" title="Delete">✕</button>` : ""}</div>`;
+      <span class="pdb-type">${esc(DOC[p.doc_type] || p.doc_type)}</span><span class="pdb-ok" title="Link is on the exam board's own website">✓ Official</span>
+      ${url ? `<a class="paper-pdf" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open ↗</a>` : ""}</div>`;
   }
 
   const refresh = () => { clearTimeout(timer); timer = setTimeout(() => load(true), 250); };
@@ -93,6 +98,7 @@
     if (!DOC[o.doc_type]) return "bad doc_type";
     if (o.title.length < 3) return "title too short";
     if (!o.url) return "url must start with http(s)://";
+    if (!isOfficial(o.board, o.url)) return "not on the board's official website (only official links are accepted)";
     return o;
   }
 
@@ -156,14 +162,18 @@
     } catch (err) { say("Import failed: " + err.message); }
   };
 
-  // ---- delete (admin)
-  $("#pdbList").onclick = async e => {
-    const id = e.target.dataset.del; if (!id || !admin) return;
-    if (!confirm("Delete this paper from the database?")) return;
-    const { error } = await db().from("papers").delete().eq("id", id);
-    if (error) return toast(error.message);
-    toast("Paper deleted"); load(true);
-  };
+  // ---- official sources for admins to copy links from
+  const SRC = [
+    ["Cambridge: AS & A Level subjects", "https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-advanced/cambridge-international-as-and-a-levels/subjects"],
+    ["Cambridge: IGCSE subjects", "https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-upper-secondary/cambridge-igcse/subjects"],
+    ["Cambridge: O Level subjects", "https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-upper-secondary/cambridge-o-level/subjects"],
+    ["Pearson Edexcel: past-paper search", "https://qualifications.pearson.com/en/support/support-topics/exams/past-papers.html"],
+    ["OxfordAQA: resources", "https://www.oxfordaqa.com/resources-for-teachers"],
+    ...(typeof portals !== "undefined" ? portals.filter(p => ["uk", "ib", "ap"].includes(p.board)).map(p => [p.name, p.url]) : [])];
+  const box = $("#pdbSources");
+  if (box) box.innerHTML = "<b>Official sources to add from</b><ul>" + SRC.map(([n, u]) =>
+    `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)} ↗</a></li>`).join("") + "</ul>" +
+    "<p class=\"muted\">Only links on these boards' own websites are accepted. Saved papers can't be deleted from the site.</p>";
 
   if (!db()) load(true);   // shows the "not connected" message; otherwise auth event triggers the first load
   else if (window.levelupUser === undefined) setTimeout(() => { if (!reqId) load(true); }, 1500);

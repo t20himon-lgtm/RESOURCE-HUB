@@ -44,6 +44,7 @@
     <section class="page" id="page-papers">
       <div class="page-head"><div><div class="eyebrow">EXAM PRACTICE</div><h1>Past paper <span class="gradient">library</span></h1><p>Search across major international boards, with Cambridge International prioritised.</p></div><span class="pill primary-pill">CAIE first</span></div>
       <section class="paper-db" id="paperDb" aria-labelledby="paperDbTitle">
+        <div class="pb-browse"><div class="section-heading"><div><div class="eyebrow">BROWSE</div><h2>Browse by board, subject and year</h2></div></div><div id="pbBrowse" aria-live="polite"></div></div>
         <div class="section-heading"><div><div class="eyebrow">PAPER DATABASE</div><h2 id="paperDbTitle">Search individual papers</h2><p>Each result opens the official file on the exam board's site. LevelUp stores only the link, never the paper.</p></div></div>
         <div class="filter-panel"><label class="search-wrap" for="pdbSearch">⌕ <input id="pdbSearch" type="search" autocomplete="off" placeholder="Search title, subject or syllabus code, e.g. 9709"></label>
           <div class="filters">
@@ -61,6 +62,7 @@
         <div class="tool-card pdb-admin" id="pdbAdmin" hidden>
           <h2>Admin: add papers</h2>
           <p class="muted">Visible only to signed-in admins. Everything here is checked again by the database rules, so a non-admin cannot add papers even by editing the page.</p>
+          <div id="pdbSources" class="pdb-sources"></div>
           <form id="pdbForm" class="pdb-form">
             <input id="pfTitle" required minlength="3" placeholder="Title, e.g. Mathematics 9709 Paper 11 June 2024 Question Paper">
             <select id="pfBoard" required></select>
@@ -134,4 +136,5 @@
   <script src="config.js"></script>
   <script src="auth.js"></script>
   <script src="paperdb.js"></script>
+  <script src="browse.js"></script>
 </body></html>
