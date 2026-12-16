@@ -63,12 +63,14 @@
     draw(`<p class="muted">Loading…</p>`);
     if (!S.subject) {
       const map = new Map();
-      if (caie) (CAIE[S.level] || []).forEach(([c, n]) => map.set(n, { subject: n, syllabus_code: c, files: 0 }));
+      if (caie) { const id = S.level === "IGCSE" ? "igcse" : S.level === "O Level" ? "olevel" : "alevel";
+        (window.PAPA?.levels.find(l => l.id === id)?.items || []).forEach(([n, c]) => map.set(n + "|" + c, { subject: n, syllabus_code: c, files: 0 })); }
       else (SUBJECTS[S.board] || GEN).forEach(n => map.set(n, { subject: n, syllabus_code: "", files: 0 }));
       if (client) {
         const { data } = await client.from("paper_subjects").select("subject,syllabus_code,files")
           .eq("board", S.board).eq("qualification", S.level).order("subject").limit(1000);
-        (data || []).forEach(r => map.set(r.subject, { ...map.get(r.subject), ...r, syllabus_code: r.syllabus_code || map.get(r.subject)?.syllabus_code }));
+        (data || []).forEach(r => { const k = [...map.keys()].find(k => map.get(k).subject === r.subject && (!r.syllabus_code || map.get(k).syllabus_code === r.syllabus_code)) || r.subject;
+          map.set(k, { ...map.get(k), ...r, syllabus_code: r.syllabus_code || map.get(k)?.syllabus_code }); });
       }
       if (id !== token) return;
       const rows = [...map.values()].sort((a, b) => a.subject.localeCompare(b.subject));
@@ -78,7 +80,7 @@
     }
     if (!S.year) {
       const years = {};
-      for (let y = new Date().getFullYear(); y >= 2010; y--) years[y] = [];
+      for (let y = new Date().getFullYear(); y >= 2000; y--) years[y] = [];
       if (client) {
         const { data } = await client.from("paper_series").select("year,session,files")
           .eq("board", S.board).eq("qualification", S.level).eq("subject", S.subject).order("year", { ascending: false }).limit(1000);

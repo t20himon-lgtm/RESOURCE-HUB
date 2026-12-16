@@ -28,9 +28,12 @@
   }
 
   // Paper types, detected from the title PapaCambridge shows and the file name (qp, ms, in, gt, er, sf ...).
-  const TYPES = [["qp", "Question papers"], ["ms", "Mark schemes"], ["in", "Inserts"], ["gt", "Grade thresholds"], ["er", "Examiner reports"], ["sf", "Source files"], ["other", "Other"]];
+  const TYPES = [["qp", "Question papers"], ["ms", "Mark schemes"], ["in", "Inserts"], ["gt", "Grade thresholds"], ["er", "Examiner reports"], ["sf", "Source files"], ["sy", "Syllabus"], ["sp", "Specimen papers"], ["ci", "Confidential instructions"], ["other", "Other"]];
   function typeOf(f) {
     const t = (f.title + " " + f.file).toLowerCase();
+    if (/specimen|_s[pm][_.]/.test(t)) return "sp";
+    if (/syllabus|_su?y[_.]|_su[_.]/.test(t)) return "sy";
+    if (/confidential|_ci[_.]/.test(t)) return "ci";
     if (/question paper|_qp[_.]/.test(t)) return "qp";
     if (/mark scheme|_ms[_.]/.test(t)) return "ms";
     if (/insert|_in[_.]/.test(t)) return "in";
@@ -72,7 +75,7 @@
     root.innerHTML = head([["All subjects", "list"], [subjName(), ""]]) + `<p class="muted">Loading years…</p>`;
     try {
       const d = await api(slug);
-      const yrs = d.sessions.filter(s => /^\d{4}/.test(s.label) || /^(may|june|oct|nov|march|feb)/i.test(s.label));
+      const yrs = d.sessions;   // every folder, including syllabus and specimen ones
       const more = d.sessions.filter(s => !yrs.includes(s));
       root.innerHTML = head([["All subjects", "list"], [subjName(), ""]], `<h3 class="pb-session">${esc(subjName())} · choose a year</h3>`)
         + `<div class="pb-tiles">${yrs.map(s => `<button type="button" class="pb-tile" data-sess="${esc(s.slug)}" data-label="${esc(s.label)}"><b>${esc(s.label.replace(/-/g, " "))}</b></button>`).join("")}</div>`
