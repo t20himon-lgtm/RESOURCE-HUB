@@ -26,19 +26,21 @@ A responsive, no-build static web application for a multi-board study resource d
 
 ## PapaCambridge subject directory
 
-`papacambridge-data.js` lists every CAIE subject and syllabus code (AS & A Level, IGCSE, O Level) with the page slug on pastpapers.papacambridge.com, taken from that site's own index pages. `papacambridge.js` renders it at the top of the Past papers page (level tabs + search), and Browse > CAIE > subject adds an "Open on PapaCambridge" link. PapaCambridge is a third-party site, so these links are kept separate from the official-source database, which still only accepts exam-board URLs. Picking a subject shows its years, then the paper types (question papers, mark schemes, inserts, grade thresholds, examiner reports), then each paper with **View PDF** (PapaCambridge's viewer page) and **Download** (PapaCambridge's own download link). The browser can't read PapaCambridge directly, so `worker.js` exposes `/api/papa?slug=...`, which fetches that one PapaCambridge listing page (fixed host, slug-validated, cached 1 hour) and `papa-parse.mjs` turns it into JSON. It needs the Worker, so it works on the deployed site or with `npx wrangler dev`, not by opening index.html as a file; without it the page falls back to a link. LevelUp never copies or re-hosts the PDFs. Subjects PapaCambridge marks "No Content Available" are shown greyed out. To refresh, re-read the three index pages and regenerate the data file.
+`papacambridge-data.js` lists 320 CAIE subject entries (AS & A Level, IGCSE and O Level) with their third-party page slugs. `subject-catalogue.csv` and `missing-subjects.csv` provide a spreadsheet audit against the official individual-paper seed. `papacambridge.js` renders it at the top of the Past papers page (level tabs + search), and Browse > CAIE > subject adds an "Open on PapaCambridge" link. PapaCambridge is a third-party site, so these links are kept separate from the official-source database, which still only accepts exam-board URLs. Picking a subject shows its years, then the paper types (question papers, mark schemes, inserts, grade thresholds, examiner reports), then each paper with **View PDF** (PapaCambridge's viewer page) and **Download** (PapaCambridge's own download link). The browser can't read PapaCambridge directly, so `worker.js` exposes `/api/papa?slug=...`, which fetches that one PapaCambridge listing page (fixed host, slug-validated, cached 1 hour) and `papa-parse.mjs` turns it into JSON. It needs the Worker, so it works on the deployed site or with `npx wrangler dev`, not by opening index.html as a file; without it the page falls back to a link. LevelUp never copies or re-hosts the PDFs. Subjects PapaCambridge marks "No Content Available" are shown greyed out. To refresh, re-read the three index pages and regenerate the data file.
 
 ## Past-paper browse + bulk import
 
-- `supabase/papers.sql` creates the `papers` table, RLS and the two small views the Browse tabs use. Run it after `schema.sql`.
+- `supabase/papers.sql` creates the `papers` table, indexes and row-level security policies. Run it after `schema.sql`.
 - **Browse** (Past papers page): board > qualification > subject > year > table with QP / MS / SF / ER links.
-- Bulk add: `node tools/urls-to-csv.mjs urls.txt --level "A Level" > out.csv`, then paste `out.csv` into Admin > Import CSV.
-- `node tools/fetch-official.mjs --contact you@example.com > cambridge.csv` reads Cambridge's own public subject pages (all IGCSE, O Level, AS & A Level) and writes every file Cambridge lists there. Run it on your computer, slowly; it checks robots.txt. Only publicly listed files appear, so older papers Cambridge does not publish are not included. Check Cambridge's website terms first.
+- Bulk add: prepare a CSV using the documented columns, then paste it into Admin > Import CSV. The starter `papers-seed.csv` contains only verified official links included with this project; it is not a complete archive. See `PAPER-COVERAGE-AUDIT.md` for exact counts and gaps.
+- `node tools/audit-seed.mjs` regenerates the subject and missing-seed CSV reports.
+- `node tools/check-cambridge.mjs 9709` or `node tools/check-cambridge.mjs alevel` checks the third-party listing for a selected code/level.
+- `node tools/coverage.mjs 9709 9702 9618` writes a session-level coverage CSV. The scanners are rate-limited, check robots.txt and should only be run where the source site permits automated access.
 - The library only fills with links you add. Use links to files the board publishes.
 
 ## Important scope and accuracy notes
 
-This is an official-source directory, not a mirror of every paper ever published. It cannot guarantee that every subject, year, session or paper is publicly available. Examination boards change access rules, and some resources are only available to registered schools or subscribers. The directory does not pretend to index individual years or PDF files. Year, session and paper availability must be checked on each board's official site. The search filters narrow official portals and are not a guarantee that a specific paper exists.
+This is an official-source directory, not a mirror of every paper ever published. It cannot guarantee that every subject, year, session or paper is publicly available. Examination boards change access rules, and some resources are only available to registered schools or subscribers. The official-source portal directory is not itself a complete catalogue of individual PDFs. The separate paper database stores only individual links that have been added and verified. Year, session and paper availability must be checked on each board's official site; filters do not guarantee that a specific paper exists.
 
 Some board portals are general official entry points rather than direct links to individual papers. In particular, Cambridge School Support Hub access may require school credentials. The public Cambridge qualification page is included as an official starting point.
 
@@ -70,3 +72,28 @@ Before launch on your real domain:
 2. Create `robots.txt` and an absolute-URL `sitemap.xml` for the deployed domain, then submit the sitemap in Google Search Console and Bing Webmaster Tools.
 3. If you later create individual subject or paper pages, give each page unique, accurate text and metadata. Only index pages that contain useful, verified resource information; do not generate thin pages for years or papers that are not actually available.
 4. Test the deployed pages with Google Search Console URL Inspection, PageSpeed Insights and the Schema Markup Validator. Search ranking and indexing cannot be guaranteed by code alone.
+
+
+## Official Cambridge links in the subject flow
+
+For 14 commonly used AS & A Level subjects, the subject view also provides a direct link to the official Cambridge past-paper/resource page. These pages expose only a public selection; additional resources may require School Support Hub access.
+
+## Full Cambridge catalogue and PDF-link audit
+
+The bundled subject directory contains 323 subject/code rows (322 distinct syllabus-code strings) across the three directory groups currently represented: AS & A Level, IGCSE and O Level. It is not a complete inventory of every Cambridge programme (for example, Primary and Lower Secondary are not represented in this provider-derived catalogue).
+
+To scan every subject and session listed in the bundled catalogue, run:
+
+```bash
+node tools/scan-all-cambridge.mjs
+```
+
+This checks the provider's `robots.txt`, uses a conservative delay, and writes `all-subject-scan.csv`, `all-pdf-links.csv`, and `ALL-SUBJECT-SCAN-SUMMARY.txt`. Then validate discovered PDF URLs without downloading the files:
+
+```bash
+node tools/verify-pdf-links.mjs
+```
+
+This writes `all-pdf-validation.csv` with HTTP status and PDF-signature checks. The scan is metadata-only; it does not download, copy, or re-host copyrighted exam PDFs. If automated access is disallowed, unavailable, or rate-limited, the scan stops. Run only where the source's current terms permit automated requests.
+
+The offline seed audit is in `seed-paper-audit.csv`. It reports what is actually in `papers-seed.csv`; it must not be interpreted as complete historical coverage.

@@ -7,6 +7,13 @@
   if (!root || !P) return;
   const HOST = "https://pastpapers.papacambridge.com/";
   const url = slug => P.base + slug;
+  const officialUrl = code => (window.CAMBRIDGE_OFFICIAL_PAGES || {})[String(code).split(" & ")[0]] || "";
+  const officialLink = (code, level) => {
+    const href = officialUrl(code);
+    if (href) return `<a class="pc-all" href="${esc(href)}" target="_blank" rel="noopener noreferrer">Official Cambridge past-paper page ↗</a>`;
+    const directory = (window.CAMBRIDGE_SUBJECT_DIRECTORIES || {})[level === "alevel" ? "AS & A Level" : level === "igcse" ? "IGCSE" : level === "olevel" ? "O Level" : "Pre-U"] || "https://www.cambridgeinternational.org/resource-centre/";
+    return `<a class="pc-all" href="${esc(directory)}" target="_blank" rel="noopener noreferrer">Official Cambridge subject directory ↗</a>`;
+  };
   const ok = u => typeof u === "string" && u.startsWith(HOST) ? u : "";   // only ever link to PapaCambridge
   const norm = t => t.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
   const S = { level: P.levels[0].id, subject: null, session: null, type: "" };
@@ -79,7 +86,7 @@
       const more = d.sessions.filter(s => !yrs.includes(s));
       root.innerHTML = head([["All subjects", "list"], [subjName(), ""]], `<h3 class="pb-session">${esc(subjName())} · choose a year</h3>`)
         + `<div class="pb-tiles">${yrs.map(s => `<button type="button" class="pb-tile" data-sess="${esc(s.slug)}" data-label="${esc(s.label)}"><b>${esc(s.label.replace(/-/g, " "))}</b></button>`).join("")}</div>`
-        + `<p class="pc-extra">${ext(url(slug), "Open this subject on PapaCambridge")} ${more.map(s => ext(url(s.slug), s.label)).join(" ")}</p>`;
+        + `<p class="pc-extra">${officialLink(S.subject.code, S.level)} ${ext(url(slug), "Open this subject on PapaCambridge")} ${more.map(s => ext(url(s.slug), s.label)).join(" ")}</p>`;
     } catch (e) { fail(e, url(slug)); }
   }
 

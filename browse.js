@@ -107,7 +107,7 @@
     const tables = Object.keys(bySession).sort((a, b) => SESS.indexOf(a) - SESS.indexOf(b)).map(sess =>
       `<h3 class="pb-session">${esc(sess)} ${esc(S.year)}</h3><div class="pb-scroll"><table class="pb-table"><thead><tr><th>Paper</th><th>QP</th><th>MS</th><th>SF</th><th>ER</th></tr></thead><tbody>` +
       Object.entries(bySession[sess]).sort((a, b) => String(a[0]).localeCompare(String(b[0]), undefined, { numeric: true })).map(([code, list]) =>
-        `<tr><th scope="row">${esc(code)}</th>${cell(list, ["question_paper", "specimen"], "QP")}${cell(list, ["mark_scheme"], "MS")}${cell(list, ["insert", "other"], "SF")}${cell(list, ["examiner_report", "grade_thresholds"], "ER")}</tr>`).join("") +
+        `<tr><th scope="row">${esc(code)}</th>${cell(list, ["question_paper", "specimen"], "QP")}${cell(list, ["mark_scheme"], "MS")}${cell(list, ["insert", "answer_booklet", "other"], "SF")}${cell(list, ["examiner_report", "grade_thresholds"], "ER")}</tr>`).join("") +
       `</tbody></table></div>`).join("");
     const cfg = SEARCH[S.board], portalLinks = (typeof portals !== "undefined" ? portals.filter(p => p.board === S.board) : [])
       .map(p => `<a class="paper-pdf" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener noreferrer">${esc(p.name)}</a>`).join(" ");
@@ -119,7 +119,7 @@
       <div class="pb-scroll"><table class="pb-table"><thead><tr><th>Session</th><th>Question papers</th><th>Mark schemes</th><th>Other</th></tr></thead><tbody>` +
       cfg.sessions.map(([label, word]) => { const a = (w, l) => `<a class="paper-pdf" href="${esc(searchUrl(cfg, term, word, S.year, w))}" target="_blank" rel="noopener noreferrer">${l}</a>`;
         return `<tr><th scope="row">${esc(label)}</th><td>${a(cfg.noMonth ? "free-response questions" : "question paper", "Search QP")}</td><td>${a(cfg.noMonth ? "scoring guidelines" : "mark scheme", "Search MS")}</td><td>${a("examiner report OR insert OR sample responses", "Search SF / ER")}</td></tr>`; }).join("") + `</tbody></table></div>` : "";
-    draw(papaBox() + `<p class="muted">✓ Every saved link points to the exam board's own website. QP = question paper · MS = mark scheme · SF = supporting files (inserts, source files) · ER = examiner report / grade thresholds.</p>` + tables + find);
+    draw(papaBox() + `<p class="muted">✓ Every saved link points to the exam board's own website. QP = question paper · MS = mark scheme · SF = supporting files (inserts, answer booklets, source files) · ER = examiner report / grade thresholds.</p>` + tables + find);
   }
 
   root.addEventListener("click", e => {

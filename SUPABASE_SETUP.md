@@ -13,7 +13,7 @@ Accounts are real once set up. Study tasks, submissions and the admin demo are s
 
 # Past-paper database
 
-1. Supabase > SQL Editor: run `supabase/papers.sql` (after `schema.sql`).
+1. Supabase > SQL Editor: run `supabase/schema.sql`, then run `supabase/papers.sql`. The second file creates the official paper-link table used by the Past papers search and Browse views.
 2. Make yourself admin (see the `profiles` insert at the bottom of `schema.sql`).
 3. Sign in on the site > Past papers. An **Admin: add papers** panel appears for admins only.
 4. Bulk add: choose a CSV (start with `papers-seed.csv`) and press **Import CSV**.
@@ -21,7 +21,7 @@ Accounts are real once set up. Study tasks, submissions and the admin demo are s
    - board: caie, edexcel, oxfordaqa, ib, ap, uk
    - qualification: IGCSE, O Level, AS Level, A Level, IB Diploma, AP
    - session: Feb/Mar, May/Jun, Oct/Nov, Specimen, Other
-   - doc_type: question_paper, mark_scheme, examiner_report, insert, grade_thresholds, specimen, other
+   - doc_type: question_paper, mark_scheme, examiner_report, insert, grade_thresholds, specimen, answer_booklet, other
 5. Only add links to files the exam board itself publishes. The database stores links, never the papers.
 
 # Deploy on Cloudflare Workers

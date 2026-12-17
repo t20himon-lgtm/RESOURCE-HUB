@@ -60,7 +60,7 @@
             <select id="pdbSubject" aria-label="Subject"><option value="">All subjects</option></select>
             <select id="pdbYear" aria-label="Year"><option value="">All years</option></select>
             <select id="pdbSession" aria-label="Session"><option value="">All sessions</option><option>Feb/Mar</option><option>May/Jun</option><option>Oct/Nov</option><option>Specimen</option><option>Other</option></select>
-            <select id="pdbType" aria-label="Document type"><option value="">All types</option><option value="question_paper">Question papers</option><option value="mark_scheme">Mark schemes</option><option value="examiner_report">Examiner reports</option><option value="insert">Inserts</option><option value="grade_thresholds">Grade thresholds</option><option value="specimen">Specimen papers</option><option value="other">Other</option></select>
+            <select id="pdbType" aria-label="Document type"><option value="">All types</option><option value="question_paper">Question papers</option><option value="mark_scheme">Mark schemes</option><option value="examiner_report">Examiner reports</option><option value="insert">Inserts</option><option value="grade_thresholds">Grade thresholds</option><option value="specimen">Specimen papers</option><option value="answer_booklet">Printed answer booklets</option><option value="other">Other</option></select>
             <button class="secondary-btn" id="pdbClear" type="button">Clear</button>
           </div></div>
         <div class="library-meta"><span id="pdbCount" aria-live="polite">Loading papers…</span><span><b>Official links only</b></span></div>
@@ -79,7 +79,7 @@
             <input id="pfYear" type="number" min="1980" max="2100" required placeholder="Year">
             <select id="pfSession" required><option>May/Jun</option><option>Oct/Nov</option><option>Feb/Mar</option><option>Specimen</option><option>Other</option></select>
             <input id="pfPaper" placeholder="Paper, e.g. 11">
-            <select id="pfType" required><option value="question_paper">Question paper</option><option value="mark_scheme">Mark scheme</option><option value="examiner_report">Examiner report</option><option value="insert">Insert</option><option value="grade_thresholds">Grade thresholds</option><option value="specimen">Specimen</option><option value="other">Other</option></select>
+            <select id="pfType" required><option value="question_paper">Question paper</option><option value="mark_scheme">Mark scheme</option><option value="examiner_report">Examiner report</option><option value="insert">Insert</option><option value="grade_thresholds">Grade thresholds</option><option value="specimen">Specimen</option><option value="answer_booklet">Printed answer booklet</option><option value="other">Other</option></select>
             <input id="pfUrl" type="url" required placeholder="https:// official link">
             <button class="primary-btn" type="submit">Add paper</button>
           </form>
@@ -144,6 +144,7 @@
   <script src="auth.js"></script>
   <script src="paperdb.js"></script>
   <script src="papacambridge-data.js"></script>
+  <script src="cambridge-official-pages.js"></script>
   <script src="papacambridge.js"></script>
   <script src="browse.js"></script>
 </body></html>

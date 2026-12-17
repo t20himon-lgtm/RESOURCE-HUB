@@ -2,7 +2,7 @@
   const $ = s => document.querySelector(s);
   const PAGE = 50;
   const DOC = { question_paper: "Question paper", mark_scheme: "Mark scheme", examiner_report: "Examiner report",
-    insert: "Insert", grade_thresholds: "Grade thresholds", specimen: "Specimen", other: "Other" };
+    insert: "Insert", grade_thresholds: "Grade thresholds", specimen: "Specimen", answer_booklet: "Printed answer booklet", other: "Other" };
   const LEVELS = ["IGCSE", "O Level", "AS Level", "A Level", "IB Diploma", "AP"];
   const SESSIONS = ["Feb/Mar", "May/Jun", "Oct/Nov", "Specimen", "Other"];
   const boardName = id => (boards.find(b => b.id === id) || {}).name || id;
