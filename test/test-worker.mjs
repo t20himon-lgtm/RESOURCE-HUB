@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import worker from "../src/worker.js";
 
 // Mimics the ASSETS binding with html_handling = "none": exact paths only, never a redirect.
-const FILES = new Set(["/index.html", "/admin.html", "/styles.css", "/admin.css", "/app.js", "/admin.js", "/auth.js",
+const FILES = new Set(["/index.html", "/admin.html", "/styles.css", "/admin.css", "/app.js", "/admin.js", "/admin-tools.js", "/auth.js", "/profile.js",
   "/supabase-loader.js", "/browse.js", "/papers.js", "/paperdb.js", "/papacambridge.js", "/papacambridge-data.js", "/cambridge-official-pages.js"]);
 const requestedAssets = [];
 const assets = {
