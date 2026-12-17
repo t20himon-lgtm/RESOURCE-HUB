@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local `npm run dev`. Never commit .dev.vars.
+SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+SUPABASE_ANON_KEY=YOUR-PUBLISHABLE-OR-ANON-KEY
+# Optional: sync operations per batch (default 36, hard max 45)
+# SYNC_BUDGET=36

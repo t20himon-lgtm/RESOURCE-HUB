@@ -1,0 +1,26 @@
+{
+  // "name" must match your Worker's name in Cloudflare (resource-hub).
+  "name": "resource-hub",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-17",
+  // Validates the project before each deploy (see build.mjs). Produces no files.
+  "build": { "command": "node build.mjs" },
+  // Runs a budgeted sync batch every 15 minutes; unfinished work resumes on the next run.
+  "triggers": { "crons": ["*/15 * * * *"] },
+  // KV namespace used by the sync (src/worker.js, src/sync.mjs).
+  // Replace the id with your own namespace id (Cloudflare > Storage & Databases > KV).
+  "kv_namespaces": [
+    { "binding": "PAPA_KV", "id": "95fd9dc73d474984815a0568191e8227" }
+  ],
+  "observability": { "enabled": true },
+  "assets": {
+    // Only ./public is ever uploaded, so source, SQL and data files can never be served.
+    "directory": "./public",
+    "binding": "ASSETS",
+    // The Worker decides every route itself. "none" stops Cloudflare from redirecting
+    // /admin-sync.html -> /admin-sync -> ... which caused an endless redirect loop.
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": true
+  }
+}
