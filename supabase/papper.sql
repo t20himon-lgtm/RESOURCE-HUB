@@ -1,4 +1,4 @@
-6-- Individual official past-paper link database for LevelUp.
+-- Individual official past-paper link database for LevelUp.
 -- Run AFTER supabase/schema.sql. This stores links and metadata, not PDF files.
 
 create table if not exists public.papers (
