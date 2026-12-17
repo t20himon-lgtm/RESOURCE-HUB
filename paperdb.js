@@ -104,6 +104,7 @@
 
   async function insertRows(rows) {
     const { data: { user } } = await db().auth.getUser();
+    if (!user) throw new Error("Your session has expired. Sign in again.");
     let added = 0;
     for (let i = 0; i < rows.length; i += 200) {
       const batch = rows.slice(i, i + 200).map(r => ({ ...r, created_by: user.id }));

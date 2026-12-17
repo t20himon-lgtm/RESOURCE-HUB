@@ -94,6 +94,7 @@
     if (client) {
       const r = await client.from("papers").select("*").eq("board", S.board).eq("qualification", S.level)
         .eq("subject", S.subject).eq("year", +S.year).limit(1000);
+      if (id !== token) return;
       if (r.error) return draw(`<div class="empty">${esc(r.error.message)}</div>`);
       data = r.data;
     }

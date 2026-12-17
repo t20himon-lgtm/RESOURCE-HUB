@@ -1,12 +1,12 @@
-// Usage: node tools/coverage.mjs 9618        (one or more syllabus codes)
+// Usage: node coverage.mjs 9618        (one or more syllabus codes)
 // Writes coverage-<codes>.csv: how many papers PapaCambridge lists per session. Stores no PDFs.
 import { writeFileSync, readFileSync } from "node:fs";
-import { PC, parsePage } from "../papa-parse.mjs";
+import { PC, parsePage } from "./papa-parse.mjs";
 
 const codes = process.argv.slice(2);
 if (!codes.length) { console.error("Give at least one syllabus code, e.g. 9618"); process.exit(1); }
 const win = {};
-new Function("window", readFileSync(new URL("../papacambridge-data.js", import.meta.url), "utf8"))(win);
+new Function("window", readFileSync(new URL("papacambridge-data.js", import.meta.url), "utf8"))(win);
 const UA = { "user-agent": "LevelUpHub-coverage/1.0" };
 const wait = () => new Promise(r => setTimeout(r, 2000));
 
@@ -46,5 +46,5 @@ for (const level of win.PAPA.levels) for (const [name, code, slug, none] of leve
   } catch (e) { rows.push([level.label, code, name, "", "", "", "", "FAILED " + e.message]); }
 }
 const out = `coverage-${codes.join("-")}.csv`;
-writeFileSync(out, rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n"));
+writeFileSync(new URL(`./${out}`, import.meta.url), rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n"));
 console.log(`Wrote ${out}: ${rows.length - 1} rows. Codes not found: ${codes.filter(c => !found.has(c)).join(", ") || "none"}`);

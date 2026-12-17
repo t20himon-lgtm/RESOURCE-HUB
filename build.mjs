@@ -1,6 +1,10 @@
-// Cloudflare Pages build: copies the static site into dist/ and generates
+// Cloudflare Pages build: copies the website files into dist/ and generates
 // dist/config.js from environment variables, so no key lives in the repo.
-import { mkdirSync, rmSync, cpSync, writeFileSync, readdirSync } from "node:fs";
+import { mkdirSync, rmSync, copyFileSync, writeFileSync } from "node:fs";
+
+// Website files served as static assets (everything else stays out of dist/).
+const SITE = ["index.html", "admin-sync.html", "styles.css", "app.js", "auth.js", "browse.js",
+  "papers.js", "paperdb.js", "papacambridge.js", "papacambridge-data.js", "cambridge-official-pages.js"];
 
 const url = (process.env.SUPABASE_URL || "").trim();
 const key = (process.env.SUPABASE_ANON_KEY || "").trim();
@@ -16,7 +20,7 @@ if (key.split(".").length === 3) {
   // Legacy JWT keys: refuse if the payload role is service_role.
   try {
     const role = JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString()).role;
-    if (role === "service_role") {
+    if (role === "service_role" || role === "supabase_admin") {
       console.error("ERROR: this is a service_role key. Use the anon key only.");
       process.exit(1);
     }
@@ -26,11 +30,7 @@ if (key.split(".").length === 3) {
 rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist", { recursive: true });
 
-const skip = new Set(["dist", "node_modules", ".git", "build.mjs", "config.js", "config.example.js",
-  ".gitignore", "wrangler.jsonc", "worker.js", "sync.mjs", "README.md", "SUPABASE_SETUP.md", "package.json", "papa-parse.mjs"]);
-for (const name of readdirSync(".")) {
-  if (!skip.has(name)) cpSync(name, `dist/${name}`, { recursive: true });
-}
+for (const f of SITE) copyFileSync(f, "dist/" + f);
 
 writeFileSync("dist/config.js",
   `window.LEVELUP_CONFIG = ${JSON.stringify({ supabaseUrl: url, supabaseKey: key })};\n`);

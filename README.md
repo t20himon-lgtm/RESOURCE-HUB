@@ -20,7 +20,7 @@ A responsive, no-build static web application for a multi-board study resource d
 - Browser-local study planner.
 - Weighted component percentage calculator.
 - Community resource submission form.
-- Admin moderation demo (approve/reject queue).
+- Supabase-backed Admin moderation (approve/reject queue) with Member/Admin roles.
 - Responsive desktop and mobile layout.
 - Supabase SQL starter schema and setup notes.
 
@@ -38,12 +38,12 @@ A Cron-triggered job in the Worker checks PapaCambridge daily for new subjects, 
 
 ## Past-paper browse + bulk import
 
-- `supabase/papers.sql` creates the `papers` table, indexes and row-level security policies. Run it after `schema.sql`.
+- `papers.sql` creates the `papers` table, indexes and row-level security policies. Run it after `schema.sql`.
 - **Browse** (Past papers page): board > qualification > subject > year > table with QP / MS / SF / ER links.
 - Bulk add: prepare a CSV using the documented columns, then paste it into Admin > Import CSV. The starter `papers-seed.csv` contains only verified official links included with this project; it is not a complete archive. See `PAPER-COVERAGE-AUDIT.md` for exact counts and gaps.
-- `node tools/audit-seed.mjs` regenerates the subject and missing-seed CSV reports.
-- `node tools/check-cambridge.mjs 9709` or `node tools/check-cambridge.mjs alevel` checks the third-party listing for a selected code/level.
-- `node tools/coverage.mjs 9709 9702 9618` writes a session-level coverage CSV. The scanners are rate-limited, check robots.txt and should only be run where the source site permits automated access.
+- `node audit-seed.mjs` regenerates the subject and missing-seed CSV reports.
+- `node check-cambridge.mjs 9709` or `node check-cambridge.mjs alevel` checks the third-party listing for a selected code/level.
+- `node coverage.mjs 9709 9702 9618` writes a session-level coverage CSV. The scanners are rate-limited, check robots.txt and should only be run where the source site permits automated access.
 - The library only fills with links you add. Use links to files the board publishes.
 
 ## Important scope and accuracy notes
@@ -52,11 +52,11 @@ This is an official-source directory, not a mirror of every paper ever published
 
 Some board portals are general official entry points rather than direct links to individual papers. In particular, Cambridge School Support Hub access may require school credentials. The public Cambridge qualification page is included as an official starting point.
 
-## Demo storage and security
+## Storage and security
 
-The study planner and submissions are stored in the current browser's `localStorage`. This is suitable only for trying the interface on one device. It does not sync between users or browsers.
+The study planner and recently opened paper list are stored in the current browser's `localStorage`; these preferences do not sync between devices. Account profiles, community submissions, moderation status and the individual-paper link database are shared through Supabase when configured.
 
-The Admin Review page is intentionally labelled **Demo mode**. Anyone who can access this browser can use its demo moderation controls. Do not deploy this as real moderation or add a client-side admin password. For a public deployment, configure Supabase Auth, server-side role assignment, and Row Level Security using `supabase/schema.sql`. The trusted admin role must be assigned only by a trusted administrator/service role, never by a public signup form or client code.
+The Admin Review page is protected by Supabase authentication and Row Level Security. The browser UI is not the security boundary: database policies enforce who can read pending submissions and approve/reject them. New accounts receive the `member` role; assign the first `admin` role only through the Supabase SQL editor or another trusted server-side process. Never accept role changes from public signup forms or expose a service-role/secret key.
 
 ## Board coverage
 
@@ -93,15 +93,26 @@ The bundled subject directory contains 323 subject/code rows (322 distinct sylla
 To scan every subject and session listed in the bundled catalogue, run:
 
 ```bash
-node tools/scan-all-cambridge.mjs
+node scan-all-cambridge.mjs
 ```
 
 This checks the provider's `robots.txt`, uses a conservative delay, and writes `all-subject-scan.csv`, `all-pdf-links.csv`, and `ALL-SUBJECT-SCAN-SUMMARY.txt`. Then validate discovered PDF URLs without downloading the files:
 
 ```bash
-node tools/verify-pdf-links.mjs
+node verify-pdf-links.mjs
 ```
 
 This writes `all-pdf-validation.csv` with HTTP status and PDF-signature checks. The scan is metadata-only; it does not download, copy, or re-host copyrighted exam PDFs. If automated access is disallowed, unavailable, or rate-limited, the scan stops. Run only where the source's current terms permit automated requests.
 
 The offline seed audit is in `seed-paper-audit.csv`. It reports what is actually in `papers-seed.csv`; it must not be interpreted as complete historical coverage.
+
+## Layout
+
+Everything lives in this one folder, with no subfolders (the build creates a temporary `dist/` folder):
+
+- Website: `index.html`, `admin-sync.html`, `styles.css`, `app.js`, `auth.js`, `browse.js`, `papers.js`, `paperdb.js`, `papacambridge.js`, `papacambridge-data.js`, `cambridge-official-pages.js`, `config.example.js`
+- Worker: `worker.js`, `sync.mjs`, `papa-parse.mjs`
+- Tests and tools: `check-links.mjs` (run `npm run check`), `test-*.mjs`, `audit-seed.mjs`, `check-cambridge.mjs`, `coverage.mjs`, `scan-all-cambridge.mjs`, `verify-pdf-links.mjs`
+- Database SQL: `schema.sql`, `papers.sql`
+- Data: `*.csv`
+- Docs: other `*.md` and `*.txt` files

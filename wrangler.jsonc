@@ -6,9 +6,14 @@
   "build": { "command": "node build.mjs" },
   // Daily sync: runs every 15 minutes in small batches and finishes one full pass per day.
   "triggers": { "crons": ["*/15 * * * *"] },
-  // Storage for the daily sync. No id is written here: Wrangler creates the KV namespace on first deploy.
-  // If your deploy says the KV namespace needs an id, run `npx wrangler kv namespace create PAPA_KV` and add "id": "<id>" below.
-  "kv_namespaces": [{ "binding": "PAPA_KV" }],
+  // KV namespace used by worker.js and sync.mjs.
+  "kv_namespaces": [
+    {
+      "binding": "PAPA_KV",
+      "id": "95fd9dc73d474984815a0568191e8227"
+    }
+  ],
+  "observability": { "enabled": true },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

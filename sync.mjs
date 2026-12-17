@@ -58,6 +58,12 @@ export async function runBatch(opt) {
   if (!dir) { dir = { levels: await opt.bundled(), updated: iso }; dirChanged = true; }
   const flat = () => dir.levels.flatMap(l => l.items.map(it => ({ level: l, it })));
   let list = flat();
+  if (!list.length) {
+    report.idle = true;
+    report.passDone = true;
+    report.errors.push("No CAIE subjects are configured; sync has nothing to scan.");
+    return report;
+  }
   const passPending = !(state.cursor >= list.length && state.passDay === day);
 
   const fresh = [];

@@ -110,6 +110,7 @@
   const byslug = slug => ALL.find(s => s.slug === slug);
 
   function drawHome(keepFocus) {
+    view++;
     S.subject = S.session = null;
     const pop = POPULAR.map(([l, c]) => find(l, c)).filter(Boolean);
     const rec = recent().map(r => byslug(r.slug)).filter(s => s && !s.nc);
@@ -141,17 +142,20 @@
     if (keepFocus !== false && window.matchMedia && !matchMedia("(pointer:coarse)").matches) input.focus({ preventScroll: true });
   }
 
+  let view = 0;   // bumped on every screen change so late responses are ignored
   async function drawSubject() {
-    const s = S.subject;
+    const s = S.subject, id = ++view;
+    S.session = null;
     root.innerHTML = crumbs([["Subjects", "home"], [`${s.name} ${s.code}`, ""]]) + `<h3 class="pf-title">${subjTitle(s)}</h3><p class="muted pf-load">Loading years…</p>`;
     try {
       const d = await api(s.slug), g = groupSessions(sessionList(d));
+      if (id !== view) return;
       S.list = g.flat;
       root.innerHTML = crumbs([["Subjects", "home"], [`${s.name} ${s.code}`, ""]]) + `<h3 class="pf-title">${subjTitle(s)}</h3>`
         + `<div class="pf-tools">${officialLink(s)} ${ext(url(s.slug), "Open on PapaCambridge")}</div>`
         + (g.years.length ? `<h4 class="pf-h">Choose a year and exam series</h4><div class="pf-years">${g.years.map(y => `<div class="pf-year"><b>${y.year}</b><div>${y.items.map(it => `<button type="button" class="pf-chip" data-sess="${e(it.slug)}" data-label="${e(it.label)}">${e(it.series || it.label.replace(/-/g, " "))}</button>`).join("")}</div></div>`).join("")}</div>` : `<div class="empty">No dated sessions found.</div>`)
         + (g.other.length ? `<h4 class="pf-h">Syllabus, specimen and other resources</h4><div class="pf-years"><div class="pf-year"><b>More</b><div>${g.other.map(it => `<button type="button" class="pf-chip" data-sess="${e(it.slug)}" data-label="${e(it.label)}">${e(it.label.replace(/-/g, " "))}</button>`).join("")}</div></div></div>` : "");
-    } catch (err) { fail(err, url(s.slug)); }
+    } catch (err) { if (id === view) fail(err, url(s.slug)); }
   }
 
   const btn = (f, kind) => {
@@ -159,10 +163,11 @@
     return `<span class="pf-file"><a class="pf-view" href="${e(v || dl)}" target="_blank" rel="noopener noreferrer" title="${e(f.title)}">${e(TYPES[kind])}</a>${dl ? `<a class="pf-dl" href="${e(dl)}" rel="noopener noreferrer" aria-label="Download ${e(TYPES[kind])}" title="Download">↓</a>` : ""}</span>`;
   };
   async function drawSession() {
-    const s = S.subject, sess = S.session, label = sess.label.replace(/-/g, " ");
+    const s = S.subject, sess = S.session, label = sess.label.replace(/-/g, " "), id = ++view;
     root.innerHTML = crumbs([["Subjects", "home"], [`${s.name} ${s.code}`, "subject"], [label, ""]]) + `<p class="muted pf-load">Loading papers…</p>`;
     try {
       const d = await api(sess.slug), g = groupFiles(d.files);
+      if (id !== view) return;
       if (!g.rows.length && !g.whole.length) return root.innerHTML = crumbs([["Subjects", "home"], [`${s.name} ${s.code}`, "subject"], [label, ""]]) + `<div class="empty">No files listed for this session. ${ext(url(sess.slug), "Open it on PapaCambridge")}</div>`;
       const i = (S.list || []).findIndex(x => x.slug === sess.slug), newer = i > 0 ? S.list[i - 1] : null, older = i >= 0 && i < (S.list || []).length - 1 ? S.list[i + 1] : null;
       const nav = (x, pre, post) => x ? `<button type="button" class="pf-chip" data-sess="${e(x.slug)}" data-label="${e(x.label)}">${pre}${e(x.label.replace(/-/g, " "))}${post}</button>` : "";
@@ -172,7 +177,7 @@
         + (g.rows.length ? `<div class="pf-papers">${g.rows.map(([v, t]) => `<div class="pf-row"><b class="pf-paper">Paper ${e(v)}</b><div class="pf-files">${order.filter(k => t[k]).flatMap(k => t[k].map(f => btn(f, k))).join("")}</div></div>`).join("")}</div>` : "")
         + (g.whole.length ? `<h4 class="pf-h">Whole-session files</h4><div class="pf-papers"><div class="pf-row"><div class="pf-files">${g.whole.map(({ f, type }) => btn(f, type)).join("")}</div></div></div>` : "")
         + `<p class="fine-print">Files open on PapaCambridge (a third-party site). Tap the name to view a paper, or ↓ to download. ${ext(url(sess.slug), "Open this session on PapaCambridge")} ${officialLink(s)}</p>`;
-    } catch (err) { fail(err, url(sess.slug)); }
+    } catch (err) { if (id === view) fail(err, url(sess.slug)); }
   }
 
   function fail(err, href) {

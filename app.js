@@ -69,9 +69,110 @@ $("#calculate").onclick=()=>{
  const pct=weighted?rows.reduce((t,r)=>t+r.g/r.m*r.w,0):got/max*100;
  $("#calcResult").innerHTML=`<small>${weighted?"WEIGHTED":"OVERALL"} PERCENTAGE</small><strong>${pct.toFixed(2)}%</strong><span>${got} marks achieved out of ${max}. This is a percentage only, not an official grade.</span>`};
 function safeUrl(u){try{const x=new URL(u);return x.protocol==="http:"||x.protocol==="https:"?x.href:""}catch{return ""}}
-$("#submissionForm").onsubmit=e=>{e.preventDefault();const title=$("#subTitle").value.trim(),subject=$("#subSubject").value.trim(),url=safeUrl($("#subUrl").value.trim());if(title.length<3||!subject){toast("Enter a title (3+ characters) and a subject");return}if(!url){toast("Use a link starting with http:// or https://");return}let a=store.get("submissions");a.unshift({id:Date.now(),title,board:$("#subBoard").value,level:$("#subLevel").value,subject,type:$("#subType").value,url,description:$("#subDescription").value,status:"pending"});if(!store.set("submissions",a))return;e.target.reset();renderAdmin();toast("Submitted for review")};
-function renderAdmin(){let a=store.get("submissions");["pending","approved","rejected"].forEach(s=>$("#"+s+"Count").textContent=a.filter(x=>x.status===s).length);let pending=a.filter(x=>x.status==="pending");$(".pending-dot").hidden=!pending.length;
-const approved=a.filter(x=>x.status==="approved"&&safeUrl(x.url));$("#approvedList").innerHTML=approved.length?approved.map(x=>`<div class="review-item"><div class="review-info"><b>${esc(x.title)}</b><p>${esc(x.subject)} · ${esc(x.level)} · ${esc(x.type)}${x.description?" · "+esc(x.description):""}</p></div><a class="inline-link" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">Open ↗</a></div>`).join(""):`<div class="empty">No approved contributions yet.</div>`;
-$("#reviewList").innerHTML=pending.length?pending.map(x=>`<div class="review-item"><div class="review-info"><b>${esc(x.title)}</b><p>${esc(x.subject)} · ${esc(x.level)} · ${esc(boards.find(b=>b.id===x.board)?.name||x.board)} · ${esc(x.type)}</p><a href="${esc(safeUrl(x.url)||"#")}" target="_blank" rel="noopener noreferrer" style="color:#b8a9ff;font-size:9px">Inspect submitted link ↗</a></div><div class="review-actions"><button class="approve" data-review="${x.id}" data-status="approved">Approve</button><button class="reject" data-review="${x.id}" data-status="rejected">Reject</button></div></div>`).join(""):`<div class="empty">No pending submissions. New community submissions will appear here.</div>`}
-$("#reviewList").onclick=e=>{let id=e.target.dataset.review,status=e.target.dataset.status;if(!id)return;let a=store.get("submissions");let item=a.find(x=>x.id===Number(id));if(item){item.status=status;store.set("submissions",a);renderAdmin();toast("Submission "+status)}};
+let currentUser = null, currentRole = "member", adminBusy = false;
+const dbClient = () => window.levelupDb || null;
+async function loadRole(user) {
+  currentUser = user || null; currentRole = "member";
+  if (user && dbClient()) {
+    const { data, error } = await dbClient().from("profiles").select("role").eq("id", user.id).maybeSingle();
+    if (!error && data?.role === "admin") currentRole = "admin";
+  }
+  const panel = $("#adminContent");
+  if (panel) panel.hidden = currentRole !== "admin";
+  const status = $("#adminAccessStatus");
+  if (status) status.textContent = !user ? "Sign in with an administrator account to access moderation." :
+    currentRole === "admin" ? "Administrator access verified." : "Your account has Member access. Moderation is restricted to administrators.";
+  await renderAdmin();
+}
+window.addEventListener("levelup-auth", e => { loadRole(e.detail.user); });
+
+$("#submissionForm").onsubmit = async e => {
+  e.preventDefault();
+  const client = dbClient(), title=$("#subTitle").value.trim(), subject=$("#subSubject").value.trim(),
+    url=safeUrl($("#subUrl").value.trim()), user=currentUser;
+  if (!client || !user) { toast("Sign in before submitting a resource."); $("#accountBtn")?.click(); return; }
+  if (title.length < 3 || !subject) { toast("Enter a title (3+ characters) and a subject"); return; }
+  if (!url) { toast("Use a valid http:// or https:// link"); return; }
+  const submit = e.target.querySelector('button[type="submit"]');
+  if (submit) submit.disabled = true;
+  try {
+    const { error } = await client.from("resources").insert({
+      submitted_by:user.id, title, board:$("#subBoard").value, qualification:$("#subLevel").value,
+      subject, resource_type:$("#subType").value, url,
+      description:$("#subDescription").value.trim() || null, status:"pending"
+    });
+    if (error) throw error;
+    e.target.reset(); toast("Resource submitted for admin review.");
+    await renderAdmin();
+  } catch (err) { toast(err.message || "Could not submit resource. Please try again."); }
+  finally { if (submit) submit.disabled = false; }
+};
+
+async function renderAdmin() {
+  const client = dbClient();
+  if (!client) {
+    if ($("#approvedList")) $("#approvedList").innerHTML='<div class="empty">Community resources are unavailable until Supabase is configured.</div>';
+    if ($("#reviewList")) $("#reviewList").innerHTML='<div class="empty">Sign in as an administrator to review submissions.</div>';
+    return;
+  }
+  try {
+    const {data:approved,error:approvedError}=await client.from("resources")
+      .select("id,title,board,qualification,subject,resource_type,url,description,status,created_at")
+      .eq("status","approved").order("created_at",{ascending:false}).limit(100);
+    if(approvedError) throw approvedError;
+    const publicRows=approved||[];
+    if($("#approvedList")) $("#approvedList").innerHTML=publicRows.length?publicRows.map(x=>`
+      <div class="review-item"><div class="review-info"><b>${esc(x.title)}</b><p>${esc(x.subject)} · ${esc(x.qualification)} · ${esc(x.resource_type)}</p>${x.description?`<p>${esc(x.description)}</p>`:""}</div>
+      <a class="inline-link" href="${esc(safeUrl(x.url)||"#")}" target="_blank" rel="noopener noreferrer">Open ↗</a></div>`).join(""):'<div class="empty">No approved contributions yet.</div>';
+  } catch(err) {
+    if($("#approvedList")) $("#approvedList").innerHTML=`<div class="empty">Could not load approved resources: ${esc(err.message)}</div>`;
+  }
+  if (!currentUser || currentRole !== "admin") {
+    if ($("#reviewList")) $("#reviewList").innerHTML='<div class="empty">Sign in with an administrator account to review pending submissions.</div>';
+    if ($(".pending-dot")) $(".pending-dot").hidden=true;
+    return;
+  }
+  if (adminBusy) return;
+  adminBusy = true;
+  try {
+    const { data, error } = await client.from("resources")
+      .select("id,title,board,qualification,subject,resource_type,url,description,status,created_at,submitted_by")
+      .order("created_at", {ascending:false}).limit(200);
+    if (error) throw error;
+    const rows = data || [];
+    ["pending","approved","rejected"].forEach(status => {
+      const el=$("#"+status+"Count"); if(el) el.textContent=rows.filter(x=>x.status===status).length;
+    });
+    const pending=rows.filter(x=>x.status==="pending");
+    if ($(".pending-dot")) $(".pending-dot").hidden=!pending.length;
+    $("#reviewList").innerHTML = pending.length ? pending.map(x=>`
+      <div class="review-item">
+        <div class="review-info"><b>${esc(x.title)}</b>
+          <p>${esc(x.subject)} · ${esc(x.qualification)} · ${esc(boards.find(b=>b.id===x.board)?.name||x.board)} · ${esc(x.resource_type)}</p>
+          <a href="${esc(safeUrl(x.url)||"#")}" target="_blank" rel="noopener noreferrer" style="color:#b8a9ff;font-size:12px">Inspect submitted link ↗</a>
+          ${x.description?`<p>${esc(x.description)}</p>`:""}
+        </div>
+        <div class="review-actions">
+          <button class="approve" data-review="${esc(x.id)}" data-status="approved">Approve</button>
+          <button class="reject" data-review="${esc(x.id)}" data-status="rejected">Reject</button>
+        </div>
+      </div>`).join("") : '<div class="empty">No pending submissions.</div>';
+  } catch (err) {
+    $("#reviewList").innerHTML=`<div class="empty">Could not load moderation queue: ${esc(err.message)}</div>`;
+  } finally { adminBusy=false; }
+}
+$("#reviewList").addEventListener("click", async e => {
+  const button=e.target.closest("button[data-review][data-status]");
+  if (!button || currentRole!=="admin" || !currentUser) return;
+  const id=button.dataset.review, status=button.dataset.status;
+  if (!["approved","rejected"].includes(status)) return;
+  button.disabled=true;
+  try {
+    const { error }=await dbClient().from("resources").update({
+      status, reviewed_by:currentUser.id, reviewed_at:new Date().toISOString()
+    }).eq("id",id).eq("status","pending");
+    if(error) throw error;
+    toast(`Submission ${status}.`); await renderAdmin();
+  } catch(err) { toast(err.message||"Moderation update failed."); button.disabled=false; }
+});
 renderAdmin();

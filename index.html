@@ -28,7 +28,7 @@
     <div class="side-label second">COMMUNITY</div>
     <button class="nav" data-page="submit">＋ <span>Submit resource</span></button>
     <button class="nav" data-page="admin">⚙ <span>Admin review</span><i class="pending-dot"></i></button>
-    <div class="sidebar-bottom"><div class="help-card"><div class="help-icon">✦</div><b>Study smarter</b><p>Find trusted resources and plan your next study session.</p><button data-page="papers">Explore papers ↗</button></div><div class="profile"><div class="avatar" id="sideAvatar">G</div><div><b id="sideName">Guest learner</b><small id="sideStatus">Free access</small></div><span class="more">•••</span></div></div>
+    <div class="sidebar-bottom"><div class="help-card"><div class="help-icon">✦</div><b>Study smarter</b><p>Find trusted resources and plan your next study session.</p><button data-page="papers">Explore papers ↗</button></div><div class="profile"><div class="avatar" id="sideAvatar">G</div><div class="profile-details"><b id="sideName">Guest</b><small id="sideStatus">Free access</small><button type="button" class="profile-edit" id="profileEditBtn" hidden>Edit profile</button></div><span class="more" aria-hidden="true">•••</span></div></div>
   </aside>
   <main class="main">
     <header class="topbar"><button class="mobile-menu" id="menuBtn" aria-label="Open menu">☰</button><div class="crumb">Workspace <span>/</span> <b id="crumbName">Overview</b></div><div class="top-actions"><span class="status"><i></i> All systems ready</span><button class="icon-btn" title="Notifications">♧</button><button class="user-chip" id="accountBtn" type="button"><b id="accountInitial">G</b> <span id="accountLabel">Sign in</span></button></div></header>
@@ -115,9 +115,13 @@
       <div class="form-layout"><form class="tool-card submit-form" id="submissionForm"><label>Resource title<input id="subTitle" required placeholder="e.g. AS Physics revision notes"></label><div class="form-two"><label>Examination board<select id="subBoard"></select></label><label>Qualification<select id="subLevel"><option>IGCSE</option><option>O Level</option><option>AS Level</option><option>A Level</option><option>IB Diploma</option><option>AP</option></select></label></div><div class="form-two"><label>Subject<input id="subSubject" required placeholder="e.g. Physics"></label><label>Resource type<select id="subType"><option>Revision notes</option><option>Question papers</option><option>Mark schemes</option><option>Examiner reports</option><option>Video lesson</option><option>Other</option></select></label></div><label>Resource URL<input id="subUrl" type="url" required placeholder="https://..."></label><label>Short description<textarea id="subDescription" rows="3" placeholder="What makes this resource useful?"></textarea></label><label class="checkline"><input id="rightsCheck" type="checkbox" required> I confirm this is a legitimate link and I have permission to share it.</label><button class="primary-btn">Send for admin review ↗</button><p class="fine-print">Submissions are stored locally in this demo. Connect Supabase for shared community submissions and secure moderation.</p></form><aside class="side-info"><div class="info-icon">✓</div><h3>Reviewed before publishing</h3><p>New resources enter a pending queue. An administrator checks relevance, source quality and sharing permissions before approval.</p><div class="steps"><div><b>01</b><span>Submit a resource</span></div><div><b>02</b><span>Admin review</span></div><div><b>03</b><span>Approved resources go public</span></div></div></aside></div>
     </section>
     <section class="page" id="page-admin">
-      <div class="page-head"><div><div class="eyebrow">CONTENT MANAGEMENT</div><h1>Admin <span class="gradient">review</span></h1><p>Demo moderation panel. Production admin permissions must be enforced by the backend.</p></div><span class="pill warning-pill">Demo mode</span></div>
-      <div class="admin-warning">⚠ This local demo does not provide secure authentication. Do not use a client-side password or browser storage as real admin security. Configure Supabase Auth and Row Level Security using the included SQL before deploying publicly.</div>
-      <div class="admin-stats"><div><small>PENDING</small><b id="pendingCount">0</b></div><div><small>APPROVED</small><b id="approvedCount">0</b></div><div><small>REJECTED</small><b id="rejectedCount">0</b></div></div><div class="review-list" id="reviewList"><div class="empty">No submissions yet.</div></div>
+      <div class="page-head"><div><div class="eyebrow">CONTENT MANAGEMENT</div><h1>Admin <span class="gradient">dashboard</span></h1><p>Review community submissions and monitor the shared resource library.</p></div><span class="pill">Member / Admin</span></div>
+      <p><a class="primary-btn" href="/admin-sync.html" style="display:inline-block;text-decoration:none;margin:0 0 14px">Open PapaCambridge sync dashboard ↗</a></p>
+      <p id="adminAccessStatus" class="admin-warning" role="status">Checking administrator permissions…</p>
+      <div id="adminContent" hidden>
+        <div class="admin-stats"><div><small>PENDING</small><b id="pendingCount">0</b></div><div><small>APPROVED</small><b id="approvedCount">0</b></div><div><small>REJECTED</small><b id="rejectedCount">0</b></div></div>
+        <h2>Pending submissions</h2><div class="review-list" id="reviewList"><div class="empty">Loading submissions…</div></div>
+      </div>
     </section>
     <footer><span>© 2026 LevelUp Study Hub</span><span>Independent student resource directory · Not affiliated with any exam board</span></footer>
   </main>
@@ -135,6 +139,19 @@
     <button type="button" class="link" id="authSwitch">New here? Create an account</button>
     <button type="button" class="secondary-btn" id="guestBtn">Continue as guest</button>
     <p id="authMsg" role="status"></p>
+  </dialog>
+  <dialog id="profileDialog" aria-labelledby="profileTitle">
+    <button type="button" id="profileClose" aria-label="Close">✕</button>
+    <h2 id="profileTitle">Your profile</h2>
+    <p class="profile-hint">Update your public display name. Your account role is managed securely by an administrator.</p>
+    <form id="profileForm">
+      <label>Email<input id="profileEmail" type="email" readonly></label>
+      <label>Display name<input id="profileDisplayName" type="text" maxlength="60" autocomplete="name" required></label>
+      <label>Account role<input id="profileRole" type="text" readonly></label>
+      <button class="primary-btn" id="profileSave" type="submit">Save profile</button>
+    </form>
+    <p id="profileMsg" role="status" aria-live="polite"></p>
+    <button type="button" class="secondary-btn" id="profileSignOut">Sign out</button>
   </dialog>
   <script src="app.js"></script>
   <script src="papers.js"></script>

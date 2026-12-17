@@ -24,7 +24,7 @@ The full subject-by-subject list is in `subject-catalogue.csv`; `missing-subject
 1. Kept the 17 previously added official 9709 2027 specimen links (missing Paper 1 mark scheme/printed answer booklet, plus question paper, mark scheme and printed answer booklet for Papers 2–6). The official Cambridge 9709 page lists these materials.
 2. Added direct official Cambridge subject-resource links inside the subject flow for 14 commonly used A Level codes (9700, 9701, 9708, 9609, 9706, 8021, 9093, 9696, 9990, 9699, 9626, 9709, 9702 and 9618). Other catalogue entries fall back to their official Cambridge qualification subject directory. The 14 specific links are subject past-paper pages, not fabricated paper records.
 3. Added CSV catalogue exports for all listed CAIE subjects/codes and a missing-seed report.
-4. Moved coverage scripts into `tools/`, corrected their paths, and made the subject scan check robots.txt before requesting listing pages.
+4. Moved coverage scripts into ``, corrected their paths, and made the subject scan check robots.txt before requesting listing pages.
 
 ## Important distinction
 
@@ -42,10 +42,10 @@ Cambridge states that its public subject pages expose only a selection of papers
 
 ## Commands
 
-- `node tools/audit-seed.mjs` — regenerate the subject catalogue and missing-seed CSVs.
-- `node tools/check-cambridge.mjs 9709` — check one code's third-party sessions.
-- `node tools/check-cambridge.mjs alevel` — scan the AS & A Level directory slowly.
-- `node tools/coverage.mjs 9709 9702 9618` — write session-level coverage CSVs.
+- `node audit-seed.mjs` — regenerate the subject catalogue and missing-seed CSVs.
+- `node check-cambridge.mjs 9709` — check one code's third-party sessions.
+- `node check-cambridge.mjs alevel` — scan the AS & A Level directory slowly.
+- `node coverage.mjs 9709 9702 9618` — write session-level coverage CSVs.
 
 The network scanners use a two-second delay and respect robots.txt. Use them only if the source site permits automated access.
 
@@ -55,7 +55,7 @@ No Supabase export was provided. The scan therefore cannot tell which seed URLs 
 
 ## Expanded all-subject scan tooling
 
-The project now includes `tools/scan-all-cambridge.mjs` to inspect every subject/session listed in the bundled 323-row directory and export discovered PDF links, plus `tools/verify-pdf-links.mjs` to check resulting URLs with HEAD / small Range requests. These scripts were added and syntax/build checked, but a live network scan could not be completed in this build environment (DNS resolution for the listing host failed). Therefore no claim is made that all listed PDFs have been discovered or validated. Run the scripts from a network that can reach the source and where automated access is allowed.
+The project now includes `scan-all-cambridge.mjs` to inspect every subject/session listed in the bundled 323-row directory and export discovered PDF links, plus `verify-pdf-links.mjs` to check resulting URLs with HEAD / small Range requests. These scripts were added and syntax/build checked, but a live network scan could not be completed in this build environment (DNS resolution for the listing host failed). Therefore no claim is made that all listed PDFs have been discovered or validated. Run the scripts from a network that can reach the source and where automated access is allowed.
 
 The 323-row catalogue represents only the provider-derived AS & A Level, IGCSE and O Level lists included in this project. It is not proof that every Cambridge programme, historical syllabus, or retired qualification is represented. Primary and Lower Secondary are not currently covered by this subject catalogue.
 

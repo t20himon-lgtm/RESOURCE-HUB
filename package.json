@@ -2,5 +2,11 @@
   "name": "levelup",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node build.mjs" }
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node check-links.mjs",
+    "test": "node check-links.mjs && node test-sync.mjs && node test-worker.mjs",
+    "test:sync": "node test-sync.mjs",
+    "test:worker": "node test-worker.mjs"
+  }
 }

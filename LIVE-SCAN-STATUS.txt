@@ -13,7 +13,7 @@ Not completed in this environment:
 - Access to Cambridge School Support Hub materials, which are restricted to registered Cambridge schools.
 
 To run the live metadata scan on a network that can reach the source and where automated access is permitted:
-  node tools/scan-all-cambridge.mjs
-  node tools/verify-pdf-links.mjs
+  node scan-all-cambridge.mjs
+  node verify-pdf-links.mjs
 
 These tools inspect metadata and check PDF link responses. They do not download or re-host exam PDFs.
