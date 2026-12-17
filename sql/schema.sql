@@ -217,3 +217,41 @@ on conflict (id) do nothing;
 -- is_admin() is only needed by signed-in users (RLS policies); keep it off the public API surface.
 revoke execute on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- PROFILE CUSTOMISATION (safe to re-run)
+-- Adds the optional fields shown in "Customise profile". If you skip this block the site still works:
+-- those settings are then kept in the visitor's browser instead of the database.
+-- Users can edit only their own row (policy above); role stays protected by the trigger.
+-- ---------------------------------------------------------------------------
+alter table public.profiles
+  add column if not exists bio text,
+  add column if not exists avatar_color text,
+  add column if not exists avatar_emoji text,
+  add column if not exists study_level text,
+  add column if not exists exam_board text,
+  add column if not exists subjects text[] not null default '{}',
+  add column if not exists exam_date date,
+  add column if not exists accent text;
+
+alter table public.profiles drop constraint if exists profiles_display_name_len;
+alter table public.profiles add constraint profiles_display_name_len
+  check (display_name is null or char_length(display_name) between 1 and 60);
+alter table public.profiles drop constraint if exists profiles_bio_len;
+alter table public.profiles add constraint profiles_bio_len
+  check (bio is null or char_length(bio) <= 160);
+alter table public.profiles drop constraint if exists profiles_colors_hex;
+alter table public.profiles add constraint profiles_colors_hex
+  check ((avatar_color is null or avatar_color ~ '^#[0-9a-fA-F]{6}$') and (accent is null or accent ~ '^#[0-9a-fA-F]{6}$'));
+alter table public.profiles drop constraint if exists profiles_emoji_len;
+alter table public.profiles add constraint profiles_emoji_len
+  check (avatar_emoji is null or char_length(avatar_emoji) <= 8);
+alter table public.profiles drop constraint if exists profiles_study_level_valid;
+alter table public.profiles add constraint profiles_study_level_valid
+  check (study_level is null or study_level in ('IGCSE','O Level','AS Level','A Level','IB Diploma','AP'));
+alter table public.profiles drop constraint if exists profiles_exam_board_valid;
+alter table public.profiles add constraint profiles_exam_board_valid
+  check (exam_board is null or exam_board in ('caie','edexcel','oxfordaqa','ib','ap','uk'));
+alter table public.profiles drop constraint if exists profiles_subjects_max;
+alter table public.profiles add constraint profiles_subjects_max
+  check (cardinality(subjects) <= 6);
