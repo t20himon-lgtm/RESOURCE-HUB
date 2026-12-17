@@ -2,7 +2,7 @@ LOCAL PROJECT AUDIT — 17 December 2026
 
 Completed from the uploaded ZIP:
 - Parsed the bundled subject catalogue: 323 subject/code rows across AS & A Level, IGCSE and O Level; 322 distinct syllabus-code strings.
-- Parsed the official-link seed database: 86 unique URL records across 3 subjects (Mathematics 9709, Physics 9702, Computer Science 9618).
+- Parsed the official-link seed database: 109 unique URL records across 4 subjects (Mathematics 9709, Physics 9702, Chemistry 9701, Computer Science 9618).
 - Generated seed-paper-audit.csv with counts by subject, resource type, year and session.
 - Added a complete-catalogue metadata scanner and a PDF-link validator.
 - Ran JavaScript syntax checks and the site build successfully.

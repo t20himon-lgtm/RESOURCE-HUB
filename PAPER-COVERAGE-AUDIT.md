@@ -6,10 +6,11 @@ This report is based on the newly uploaded `RESOURCE-HUB-main (3).zip`, the proj
 
 ## What is already in the project
 
-- Individual official Cambridge paper/resource seed: **86 unique URLs** across **3 A Level subjects**.
+- Individual official Cambridge paper/resource seed: **109 unique URLs** across **4 A Level subjects**.
 - Mathematics 9709: **43** records.
 - Physics 9702: **23** records.
 - Computer Science 9618: **20** records.
+- Chemistry 9701: **23** records (added 17 Dec 2026: June 2024 papers, mark schemes, confidential instructions, examiner report, 2022 specimens).
 - Existing PapaCambridge subject directory: **320 entries** across AS & A Level (114), IGCSE (148) and O Level (58).
 - Distinct syllabus code strings in that directory (after splitting combined codes): **322**. Distinct codes without a matching individual-paper seed record: **319**. The CSV contains 323 subject-code rows because three catalogue entries combine multiple codes; 320 rows have no seed match.
 - Directory entries explicitly flagged as “No Content Available”: **13** (AS & A Level 6, IGCSE 7, O Level 0).

@@ -71,7 +71,7 @@
       grid.innerHTML = ext(url(L.page), `All ${L.label} subjects on PapaCambridge`) + (L.items.length ? rows.map(([[name, code, slug, nc], i]) => nc
         ? `<span class="pc-link pc-off" title="PapaCambridge lists no files for this subject"><b>${esc(name)}</b><small>${esc(code)} · no files</small></span>`
         : `<button type="button" class="pc-link" data-subj="${i}"><b>${esc(name)}</b><small>${esc(code)}</small></button>`).join("")
-        : `<div class="empty">Pre-U subjects are listed on PapaCambridge's own page (link above).</div>`)
+        : `<div class="empty">No Pre-U subjects found. See the PapaCambridge page (link above).</div>`)
         + (L.items.length && !rows.length ? `<div class="empty">No ${esc(L.label)} subject matches “${esc(input.value)}”.</div>` : "");
     };
     input.addEventListener("input", fill); fill();
