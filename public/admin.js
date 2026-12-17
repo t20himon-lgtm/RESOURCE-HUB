@@ -164,7 +164,8 @@
         return;
       }
       if (profile.role !== "admin") {
-        showGate({ title: "Admin access required", message: `${session.user.email || "This account"} is a ${profile.role}. Promote it with sql/make-admin.sql in the Supabase SQL editor, or sign in with another account.`, signOut: true });
+        // Members never see anything about the admin area: send them straight back to the site.
+        location.replace("/");
         return;
       }
       $("whoami").textContent = session.user.email || "Administrator";

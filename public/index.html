@@ -27,13 +27,13 @@
     <button class="nav" data-page="calculator">◴ <span>Grade calculator</span></button>
     <div class="side-label second">COMMUNITY</div>
     <button class="nav" data-page="submit">＋ <span>Submit resource</span></button>
-    <button class="nav" data-page="admin">⚙ <span>Admin review</span><i class="pending-dot"></i></button>
     <div class="sidebar-bottom"><div class="help-card"><div class="help-icon">✦</div><b>Study smarter</b><p>Find trusted resources and plan your next study session.</p><button data-page="papers">Explore papers ↗</button></div><div class="profile"><div class="avatar" id="sideAvatar">G</div><div class="profile-details"><b id="sideName">Guest</b><small id="sideStatus">Free access</small><button type="button" class="profile-edit" id="profileEditBtn" hidden>Edit profile</button></div><span class="more" aria-hidden="true">•••</span></div></div>
   </aside>
   <main class="main">
     <header class="topbar"><button class="mobile-menu" id="menuBtn" aria-label="Open menu">☰</button><div class="crumb">Workspace <span>/</span> <b id="crumbName">Overview</b></div><div class="top-actions"><span class="status"><i></i> All systems ready</span><button class="icon-btn" title="Notifications">♧</button><button class="user-chip" id="accountBtn" type="button"><b id="accountInitial">G</b> <span id="accountLabel">Sign in</span></button></div></header>
     <section class="page active-page" id="page-dashboard">
       <div class="welcome"><div><div class="eyebrow">YOUR LEARNING SPACE</div><h1>Make your next grade <span class="gradient">your best one.</span></h1><p>Past papers, trusted resources and study tools — all in one place.</p></div><div class="welcome-art"><div class="orb orb1"></div><div class="orb orb2"></div><div class="book">✧</div><span class="art-label">LEARN · PRACTISE · IMPROVE</span></div></div>
+      <section class="me-strip" id="meStrip" aria-label="Your study space" hidden></section>
       <div class="stats"><div class="stat"><span class="stat-icon purple">▤</span><div><small>EXAM BOARDS</small><strong>6</strong><p>International pathways</p></div></div><div class="stat"><span class="stat-icon blue">◈</span><div><small>STUDY LEVELS</small><strong>6</strong><p>From IGCSE to AP</p></div></div><div class="stat"><span class="stat-icon green">↗</span><div><small>STUDY TOOLS</small><strong>3</strong><p>Plan, calculate, track</p></div></div><div class="stat"><span class="stat-icon orange">♧</span><div><small>COMMUNITY</small><strong>Open</strong><p>Contribute resources</p></div></div></div>
       <div class="section-heading"><div><div class="eyebrow">QUICK ACCESS</div><h2>Pick up where you left off</h2></div><button class="text-btn" data-page="papers">Browse library ↗</button></div>
       <div class="quick-grid"><button class="quick-card" data-page="papers"><span class="quick-icon violet">▤</span><b>Past paper library</b><p>Find question papers, mark schemes and more.</p><span class="card-link">Explore library ↗</span></button><button class="quick-card" data-page="planner"><span class="quick-icon cyan">▦</span><b>Study planner</b><p>Organise your revision into manageable sessions.</p><span class="card-link">Plan study ↗</span></button><button class="quick-card" data-page="calculator"><span class="quick-icon lime">◴</span><b>Grade calculator</b><p>Work out your overall or weighted percentage.</p><span class="card-link">Calculate grades ↗</span></button></div>
@@ -65,30 +65,6 @@
         <div class="library-meta"><span id="pdbCount" aria-live="polite">Loading papers…</span><span><b>Official links only</b></span></div>
         <div id="pdbList" class="pdb-list"></div>
         <div class="pdb-more"><button class="secondary-btn" id="pdbMore" type="button" hidden>Load more</button></div>
-        <div class="tool-card pdb-admin" id="pdbAdmin" hidden>
-          <h2>Admin: add papers</h2>
-          <p class="muted">Visible only to signed-in admins. Everything here is checked again by the database rules, so a non-admin cannot add papers even by editing the page.</p>
-          <div id="pdbSources" class="pdb-sources"></div>
-          <form id="pdbForm" class="pdb-form">
-            <input id="pfTitle" required minlength="3" placeholder="Title, e.g. Mathematics 9709 Paper 11 June 2024 Question Paper">
-            <select id="pfBoard" required></select>
-            <select id="pfLevel" required><option>IGCSE</option><option>O Level</option><option>AS Level</option><option selected>A Level</option><option>IB Diploma</option><option>AP</option></select>
-            <input id="pfSubject" required placeholder="Subject, e.g. Mathematics">
-            <input id="pfCode" placeholder="Syllabus code, e.g. 9709">
-            <input id="pfYear" type="number" min="1980" max="2100" required placeholder="Year">
-            <select id="pfSession" required><option>May/Jun</option><option>Oct/Nov</option><option>Feb/Mar</option><option>Specimen</option><option>Other</option></select>
-            <input id="pfPaper" placeholder="Paper, e.g. 11">
-            <select id="pfType" required><option value="question_paper">Question paper</option><option value="mark_scheme">Mark scheme</option><option value="examiner_report">Examiner report</option><option value="insert">Insert</option><option value="grade_thresholds">Grade thresholds</option><option value="specimen">Specimen</option><option value="answer_booklet">Printed answer booklet</option><option value="other">Other</option></select>
-            <input id="pfUrl" type="url" required placeholder="https:// official link">
-            <button class="primary-btn" type="submit">Add paper</button>
-          </form>
-          <h3>Bulk import (CSV)</h3>
-          <p class="muted">Columns: <code>board,qualification,subject,syllabus_code,year,session,paper_code,doc_type,title,url,notes</code>. See <code>papers-seed.csv</code>. Existing links are skipped.</p>
-          <input id="pdbFile" type="file" accept=".csv,text/csv">
-          <textarea id="pdbCsv" rows="5" placeholder="…or paste CSV here"></textarea>
-          <button class="primary-btn" id="pdbImport" type="button">Import CSV</button>
-          <p id="pdbMsg" class="muted" role="status"></p>
-        </div>
       </section>
       <div id="directPapers"></div>
       <div class="filter-panel"><label class="search-wrap" for="paperSearch">⌕ <input id="paperSearch" type="search" autocomplete="off" aria-label="Search official past-paper resources" placeholder="Try Mathematics 9709, Physics, AS Level or mark schemes..."></label><div class="filters"><label class="sr-only" for="boardFilter">Examination board</label><select id="boardFilter"><option value="all">All boards</option></select><label class="sr-only" for="levelFilter">Qualification level</label><select id="levelFilter"><option value="all">All qualifications</option><option>IGCSE</option><option>O Level</option><option>AS Level</option><option>A Level</option><option>IB Diploma</option><option>AP</option></select><label class="sr-only" for="subjectFilter">Subject</label><select id="subjectFilter"><option value="all">All subjects</option></select><label class="sr-only" for="typeFilter">Resource type</label><select id="typeFilter"><option value="all">All resource types</option><option>Question papers</option><option>Mark schemes</option><option>Examiner reports</option><option>Grade thresholds</option><option>Specimen papers</option></select><button class="secondary-btn" id="clearPaperFilters" type="button">Clear filters</button></div></div>
@@ -112,16 +88,7 @@
     </section>
     <section class="page" id="page-submit">
       <div class="page-head"><div><div class="eyebrow">COMMUNITY CONTRIBUTION</div><h1>Submit a <span class="gradient">resource</span></h1><p>Help other learners discover useful, legitimate study materials.</p></div></div>
-      <div class="form-layout"><form class="tool-card submit-form" id="submissionForm"><label>Resource title<input id="subTitle" required placeholder="e.g. AS Physics revision notes"></label><div class="form-two"><label>Examination board<select id="subBoard"></select></label><label>Qualification<select id="subLevel"><option>IGCSE</option><option>O Level</option><option>AS Level</option><option>A Level</option><option>IB Diploma</option><option>AP</option></select></label></div><div class="form-two"><label>Subject<input id="subSubject" required placeholder="e.g. Physics"></label><label>Resource type<select id="subType"><option>Revision notes</option><option>Question papers</option><option>Mark schemes</option><option>Examiner reports</option><option>Video lesson</option><option>Other</option></select></label></div><label>Resource URL<input id="subUrl" type="url" required placeholder="https://..."></label><label>Short description<textarea id="subDescription" rows="3" placeholder="What makes this resource useful?"></textarea></label><label class="checkline"><input id="rightsCheck" type="checkbox" required> I confirm this is a legitimate link and I have permission to share it.</label><button class="primary-btn">Send for admin review ↗</button><p class="fine-print">Submissions are sent to Supabase for shared community review. Sign in before submitting; approved resources appear in the public library.</p></form><aside class="side-info"><div class="info-icon">✓</div><h3>Reviewed before publishing</h3><p>New resources enter a pending queue. An administrator checks relevance, source quality and sharing permissions before approval.</p><div class="steps"><div><b>01</b><span>Submit a resource</span></div><div><b>02</b><span>Admin review</span></div><div><b>03</b><span>Approved resources go public</span></div></div></aside></div>
-    </section>
-    <section class="page" id="page-admin">
-      <div class="page-head"><div><div class="eyebrow">CONTENT MANAGEMENT</div><h1>Admin <span class="gradient">dashboard</span></h1><p>Review community submissions and monitor the shared resource library.</p></div><span class="pill">Member / Admin</span></div>
-      <p><a class="primary-btn" href="/admin" style="display:inline-block;text-decoration:none;margin:0 0 14px">Open PapaCambridge sync dashboard ↗</a></p>
-      <p id="adminAccessStatus" class="admin-warning" role="status">Checking administrator permissions…</p>
-      <div id="adminContent" hidden>
-        <div class="admin-stats"><div><small>PENDING</small><b id="pendingCount">0</b></div><div><small>APPROVED</small><b id="approvedCount">0</b></div><div><small>REJECTED</small><b id="rejectedCount">0</b></div></div>
-        <h2>Pending submissions</h2><div class="review-list" id="reviewList"><div class="empty">Loading submissions…</div></div>
-      </div>
+      <div class="form-layout"><form class="tool-card submit-form" id="submissionForm"><label>Resource title<input id="subTitle" required placeholder="e.g. AS Physics revision notes"></label><div class="form-two"><label>Examination board<select id="subBoard"></select></label><label>Qualification<select id="subLevel"><option>IGCSE</option><option>O Level</option><option>AS Level</option><option>A Level</option><option>IB Diploma</option><option>AP</option></select></label></div><div class="form-two"><label>Subject<input id="subSubject" required placeholder="e.g. Physics"></label><label>Resource type<select id="subType"><option>Revision notes</option><option>Question papers</option><option>Mark schemes</option><option>Examiner reports</option><option>Video lesson</option><option>Other</option></select></label></div><label>Resource URL<input id="subUrl" type="url" required placeholder="https://..."></label><label>Short description<textarea id="subDescription" rows="3" placeholder="What makes this resource useful?"></textarea></label><label class="checkline"><input id="rightsCheck" type="checkbox" required> I confirm this is a legitimate link and I have permission to share it.</label><button class="primary-btn">Send for review ↗</button><p class="fine-print">Submissions are sent to Supabase for shared community review. Sign in before submitting; approved resources appear in the public library.</p></form><aside class="side-info"><div class="info-icon">✓</div><h3>Reviewed before publishing</h3><p>New resources enter a pending queue. A moderator checks relevance, source quality and sharing permissions before approval.</p><div class="steps"><div><b>01</b><span>Submit a resource</span></div><div><b>02</b><span>Quick review</span></div><div><b>03</b><span>Approved resources go public</span></div></div></aside></div>
     </section>
     <footer><span>© 2026 LevelUp Study Hub</span><span>Independent student resource directory · Not affiliated with any exam board</span></footer>
   </main>
@@ -142,12 +109,36 @@
   </dialog>
   <dialog id="profileDialog" aria-labelledby="profileTitle">
     <button type="button" id="profileClose" aria-label="Close">✕</button>
-    <h2 id="profileTitle">Your profile</h2>
-    <p class="profile-hint">Update your public display name. Your account role is managed securely by an administrator.</p>
-    <form id="profileForm">
-      <label>Email<input id="profileEmail" type="email" readonly></label>
-      <label>Display name<input id="profileDisplayName" type="text" maxlength="60" autocomplete="name" required></label>
-      <label>Account role<input id="profileRole" type="text" readonly></label>
+    <div class="pr-hero">
+      <div class="pr-avatar" id="prAvatar" aria-hidden="true">G</div>
+      <div><h2 id="profileTitle">Customise profile</h2><p class="pr-meta" id="prMeta"></p></div>
+    </div>
+    <div class="pr-tabs" role="tablist" aria-label="Profile sections">
+      <button type="button" role="tab" data-ptab="about" aria-selected="true">About you</button>
+      <button type="button" role="tab" data-ptab="study" aria-selected="false">Study goals</button>
+      <button type="button" role="tab" data-ptab="look" aria-selected="false">Look &amp; feel</button>
+    </div>
+    <form id="profileForm" novalidate>
+      <section class="pr-pane" data-pane="about">
+        <label>Email<input id="profileEmail" type="email" readonly></label>
+        <label>Display name<input id="profileDisplayName" type="text" maxlength="60" autocomplete="name" required></label>
+        <label>Short bio <span class="pr-count" id="prBioCount">0/160</span><textarea id="profileBio" rows="3" maxlength="160" placeholder="e.g. A Level student aiming for A* in Maths and Physics"></textarea></label>
+        <div class="pr-two">
+          <label>Qualification<select id="profileLevel"><option value="">Not set</option></select></label>
+          <label>Main exam board<select id="profileBoard"><option value="">Not set</option></select></label>
+        </div>
+      </section>
+      <section class="pr-pane" data-pane="study" hidden>
+        <fieldset><legend>Your subjects <span class="pr-count" id="prSubCount">0/6</span></legend><div class="pr-chips" id="prSubjects"></div></fieldset>
+        <label>Next exam date<input id="profileExamDate" type="date"></label>
+        <p class="profile-hint">Your subjects appear on the Overview page as one-tap shortcuts into the past paper finder, with a countdown to your exams.</p>
+      </section>
+      <section class="pr-pane" data-pane="look" hidden>
+        <fieldset><legend>Avatar colour</legend><div class="pr-swatches" id="prColors"></div></fieldset>
+        <fieldset><legend>Avatar emoji</legend><div class="pr-emojis" id="prEmojis"></div></fieldset>
+        <fieldset><legend>Accent colour <small>(buttons, highlights, menu)</small></legend><div class="pr-swatches" id="prAccents"></div></fieldset>
+        <button type="button" class="link" id="profileResetLook">Reset look &amp; feel</button>
+      </section>
       <button class="primary-btn" id="profileSave" type="submit">Save profile</button>
     </form>
     <p id="profileMsg" role="status" aria-live="polite"></p>
@@ -158,6 +149,7 @@
   <script src="/supabase-loader.js"></script>
   <script src="/config.js"></script>
   <script src="/auth.js"></script>
+  <script src="/profile.js"></script>
   <script src="/paperdb.js"></script>
   <script src="/papacambridge-data.js"></script>
   <script src="/cambridge-official-pages.js"></script>

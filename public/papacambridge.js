@@ -43,10 +43,11 @@
   const SERIES = [["Oct/Nov", /oct|nov|winter/i], ["May/Jun", /may|jun|summer/i], ["Feb/Mar", /feb|mar/i]];
   const seriesOf = l => (SERIES.find(([, re]) => re.test(l)) || [])[0] || "";
   const yearOf = l => { const m = /\b((?:19|20)\d{2})\b/.exec(l); return m ? +m[1] : 0; };
-  const TYPES = { qp: "Question paper", ms: "Mark scheme", in: "Insert", ci: "Confidential instructions", sf: "Source files", sp: "Specimen paper", sy: "Syllabus", gt: "Grade thresholds", er: "Examiner report", other: "Other" };
+  const TYPES = { qp: "Question paper", ms: "Mark scheme", in: "Insert", ci: "Confidential instructions", sf: "Source files", sp: "Specimen paper", sm: "Specimen mark scheme", sy: "Syllabus", gt: "Grade thresholds", er: "Examiner report", other: "Other" };
   function typeOf(f) {
     const t = ((f.title || "") + " " + (f.file || "")).toLowerCase();
-    if (/specimen|_s[pm][_.]/.test(t)) return "sp";
+    // Cambridge names specimen files ..._sp_1.pdf (paper) and ..._sm_1.pdf (mark scheme).
+    if (/specimen|_s[pm][_.]/.test(t)) return /mark scheme|_sm[_.]|_ms[_.]/.test(t) ? "sm" : "sp";
     if (/syllabus|_su?y[_.]|_su[_.]/.test(t)) return "sy";
     if (/confidential|_ci[_.]/.test(t)) return "ci";
     if (/question paper|_qp[_.]/.test(t)) return "qp";
@@ -64,25 +65,29 @@
     m = /(?:paper|component|variant)?\s*(\d{1,2})\s*$/i.exec((f.title || "").replace(/\.\w+$/, "").trim());
     return m ? m[1] : "";
   }
-  const sessionList = d => d.sessions.map(s => ({ ...s, year: yearOf(s.label), series: seriesOf(s.label) }));
+  const isSpecimen = s => /specimen|sample/i.test(`${s.label || ""} ${s.slug || ""}`);
+  const sessionList = d => d.sessions.map(s => ({ ...s, year: yearOf(s.label), series: seriesOf(s.label), specimen: isSpecimen(s) }));
   const orderSeries = s => ["Oct/Nov", "May/Jun", "Feb/Mar", ""].indexOf(s);
   function groupSessions(list) {
+    // Specimen papers get their own section; they are not an exam series.
+    const specimen = list.filter(s => s.specimen).sort((a, b) => b.year - a.year);
+    list = list.filter(s => !s.specimen);
     const dated = list.filter(s => s.year).sort((a, b) => b.year - a.year || orderSeries(a.series) - orderSeries(b.series));
     const years = [];
     dated.forEach(s => { let y = years.find(x => x.year === s.year); if (!y) years.push(y = { year: s.year, items: [] }); y.items.push(s); });
-    return { years, other: list.filter(s => !s.year), flat: dated };
+    return { years, other: list.filter(s => !s.year), flat: dated, specimen };
   }
   function groupFiles(files) {
     const rows = new Map(), whole = [];
     files.forEach(f => {
       const type = typeOf(f), v = variantOf(f);
-      if (v && ["qp", "ms", "in", "ci", "sf", "sp"].includes(type)) { if (!rows.has(v)) rows.set(v, {}); (rows.get(v)[type] ||= []).push(f); }
+      if (v && ["qp", "ms", "in", "ci", "sf", "sp", "sm"].includes(type)) { if (!rows.has(v)) rows.set(v, {}); (rows.get(v)[type] ||= []).push(f); }
       else whole.push({ f, type });
     });
     const sorted = [...rows.entries()].sort((a, b) => +a[0] - +b[0]);
     return { rows: sorted, whole };
   }
-  window.PapaFinder = { seriesOf, yearOf, typeOf, variantOf, groupSessions, groupFiles };
+  window.PapaFinder = { seriesOf, yearOf, typeOf, variantOf, groupSessions, groupFiles, isSpecimen, sessionList };
 
   // ---- views ----
   const S = { level: "all", q: "", subject: null, session: null };
@@ -136,7 +141,7 @@
       out.innerHTML = (fresh.length ? `<h3 class="pf-h">New on PapaCambridge <small class="pf-sub">found by the daily check</small></h3><div class="pf-newlist">${fresh.map(u => `<div class="pf-new"><button type="button" data-new="${NEW.indexOf(u)}">${e(u.text)}</button><small>${e(String(u.t || "").slice(0, 10))}</small><span class="pf-newlinks">${(u.links || []).filter(l => ok(l.view) || ok(l.dl)).map(l => `<a href="${e(ok(l.view) || ok(l.dl))}" target="_blank" rel="noopener noreferrer">${e(l.title)} ↗</a>`).join("")}${ok(u.url) ? `<a href="${e(u.url)}" target="_blank" rel="noopener noreferrer">Open on PapaCambridge ↗</a>` : ""}</span></div>`).join("")}</div>` : "")
         + (rec.length ? `<h3 class="pf-h">Recently opened</h3><div class="pf-grid">${rec.map(card).join("")}</div>` : "")
         + `<h3 class="pf-h">Popular subjects</h3><div class="pf-grid">${pop.map(card).join("")}</div>`
-        + `<p class="pf-count">Or choose a qualification above to browse every subject. ${ext(url(P.levels[0].page), "All subjects on PapaCambridge")}</p>`;
+        + `<p class="pf-count">Or choose a qualification above to browse every subject. Each subject page has a <b>Specimen papers</b> section. ${ext(url(P.levels[0].page), "All subjects on PapaCambridge")}</p>`;
     };
     input.addEventListener("input", fill); fill();
     if (keepFocus !== false && window.matchMedia && !matchMedia("(pointer:coarse)").matches) input.focus({ preventScroll: true });
@@ -150,11 +155,12 @@
     try {
       const d = await api(s.slug), g = groupSessions(sessionList(d));
       if (id !== view) return;
-      S.list = g.flat;
+      S.list = g.flat; S.spec = g.specimen;
       root.innerHTML = crumbs([["Subjects", "home"], [`${s.name} ${s.code}`, ""]]) + `<h3 class="pf-title">${subjTitle(s)}</h3>`
         + `<div class="pf-tools">${officialLink(s)} ${ext(url(s.slug), "Open on PapaCambridge")}</div>`
+        + (g.specimen.length ? `<h4 class="pf-h">Specimen papers <small class="pf-sub">sample papers and mark schemes for the current syllabus</small></h4><div class="pf-years"><div class="pf-year"><b>Specimen</b><div>${g.specimen.map(it => `<button type="button" class="pf-chip" data-sess="${e(it.slug)}" data-label="${e(it.label)}">${e(it.year ? it.year + " specimen" : it.label.replace(/-/g, " "))}</button>`).join("")}<button type="button" class="pf-chip" data-allspec="1">Show all ↓</button></div></div></div><div id="pfSpec" aria-live="polite"></div>` : "")
         + (g.years.length ? `<h4 class="pf-h">Choose a year and exam series</h4><div class="pf-years">${g.years.map(y => `<div class="pf-year"><b>${y.year}</b><div>${y.items.map(it => `<button type="button" class="pf-chip" data-sess="${e(it.slug)}" data-label="${e(it.label)}">${e(it.series || it.label.replace(/-/g, " "))}</button>`).join("")}</div></div>`).join("")}</div>` : `<div class="empty">No dated sessions found.</div>`)
-        + (g.other.length ? `<h4 class="pf-h">Syllabus, specimen and other resources</h4><div class="pf-years"><div class="pf-year"><b>More</b><div>${g.other.map(it => `<button type="button" class="pf-chip" data-sess="${e(it.slug)}" data-label="${e(it.label)}">${e(it.label.replace(/-/g, " "))}</button>`).join("")}</div></div></div>` : "");
+        + (g.other.length ? `<h4 class="pf-h">Syllabus and other resources</h4><div class="pf-years"><div class="pf-year"><b>More</b><div>${g.other.map(it => `<button type="button" class="pf-chip" data-sess="${e(it.slug)}" data-label="${e(it.label)}">${e(it.label.replace(/-/g, " "))}</button>`).join("")}</div></div></div>` : "");
     } catch (err) { if (id === view) fail(err, url(s.slug)); }
   }
 
@@ -162,6 +168,26 @@
     const v = ok(f.viewer), dl = ok(f.download);
     return `<span class="pf-file"><a class="pf-view" href="${e(v || dl)}" target="_blank" rel="noopener noreferrer" title="${e(f.title)}">${e(TYPES[kind])}</a>${dl ? `<a class="pf-dl" href="${e(dl)}" rel="noopener noreferrer" aria-label="Download ${e(TYPES[kind])}" title="Download">↓</a>` : ""}</span>`;
   };
+  const ORDER = ["qp", "ms", "in", "ci", "sf", "sp", "sm"];
+  const filesHtml = g => (g.rows.length ? `<div class="pf-papers">${g.rows.map(([v, t]) => `<div class="pf-row"><b class="pf-paper">Paper ${e(v)}</b><div class="pf-files">${ORDER.filter(k => t[k]).flatMap(k => t[k].map(f => btn(f, k))).join("")}</div></div>`).join("")}</div>` : "")
+    + (g.whole.length ? `<h4 class="pf-h">Whole-session files</h4><div class="pf-papers"><div class="pf-row"><div class="pf-files">${g.whole.map(({ f, type }) => btn(f, type)).join("")}</div></div></div>` : "");
+
+  // Loads every specimen session of the open subject (newest first, at most 8) into one list.
+  async function drawAllSpecimens(box, list) {
+    const id = view, picks = list.slice(0, 8);
+    box.innerHTML = `<p class="muted pf-load">Loading specimen papers…</p>`;
+    const parts = [];
+    for (const sess of picks) {
+      try {
+        const g = groupFiles((await api(sess.slug)).files);
+        if (id !== view) return;
+        if (g.rows.length || g.whole.length) parts.push(`<h4 class="pf-h">${e(sess.label.replace(/-/g, " "))} ${ext(url(sess.slug), "PapaCambridge")}</h4>${filesHtml(g)}`);
+      } catch { parts.push(`<h4 class="pf-h">${e(sess.label.replace(/-/g, " "))}</h4><div class="empty">Couldn't load this one. ${ext(url(sess.slug), "Open it on PapaCambridge")}</div>`); }
+    }
+    box.innerHTML = (parts.join("") || `<div class="empty">No specimen files are listed for this subject.</div>`)
+      + (list.length > picks.length ? `<p class="fine-print">Showing the newest ${picks.length} of ${list.length} specimen sets. Use the chips above for the rest.</p>` : "");
+  }
+
   async function drawSession() {
     const s = S.subject, sess = S.session, label = sess.label.replace(/-/g, " "), id = ++view;
     root.innerHTML = crumbs([["Subjects", "home"], [`${s.name} ${s.code}`, "subject"], [label, ""]]) + `<p class="muted pf-load">Loading papers…</p>`;
@@ -169,13 +195,12 @@
       const d = await api(sess.slug), g = groupFiles(d.files);
       if (id !== view) return;
       if (!g.rows.length && !g.whole.length) return root.innerHTML = crumbs([["Subjects", "home"], [`${s.name} ${s.code}`, "subject"], [label, ""]]) + `<div class="empty">No files listed for this session. ${ext(url(sess.slug), "Open it on PapaCambridge")}</div>`;
-      const i = (S.list || []).findIndex(x => x.slug === sess.slug), newer = i > 0 ? S.list[i - 1] : null, older = i >= 0 && i < (S.list || []).length - 1 ? S.list[i + 1] : null;
+      const pool = (isSpecimen(sess) ? S.spec : S.list) || [];
+      const i = pool.findIndex(x => x.slug === sess.slug), newer = i > 0 ? pool[i - 1] : null, older = i >= 0 && i < pool.length - 1 ? pool[i + 1] : null;
       const nav = (x, pre, post) => x ? `<button type="button" class="pf-chip" data-sess="${e(x.slug)}" data-label="${e(x.label)}">${pre}${e(x.label.replace(/-/g, " "))}${post}</button>` : "";
-      const order = ["qp", "ms", "in", "ci", "sf", "sp"];
       root.innerHTML = crumbs([["Subjects", "home"], [`${s.name} ${s.code}`, "subject"], [label, ""]])
-        + `<div class="pf-sessbar"><h3 class="pf-title">${e(s.name)} ${e(s.code)} <small>${e(label)}</small></h3><div class="pf-nav">${nav(newer, "← ", "")}${nav(older, "", " →")}</div></div>`
-        + (g.rows.length ? `<div class="pf-papers">${g.rows.map(([v, t]) => `<div class="pf-row"><b class="pf-paper">Paper ${e(v)}</b><div class="pf-files">${order.filter(k => t[k]).flatMap(k => t[k].map(f => btn(f, k))).join("")}</div></div>`).join("")}</div>` : "")
-        + (g.whole.length ? `<h4 class="pf-h">Whole-session files</h4><div class="pf-papers"><div class="pf-row"><div class="pf-files">${g.whole.map(({ f, type }) => btn(f, type)).join("")}</div></div></div>` : "")
+        + `<div class="pf-sessbar"><h3 class="pf-title">${e(s.name)} ${e(s.code)} <small>${e(label)}${isSpecimen(sess) ? " · specimen" : ""}</small></h3><div class="pf-nav">${nav(newer, "← ", "")}${nav(older, "", " →")}</div></div>`
+        + filesHtml(g)
         + `<p class="fine-print">Files open on PapaCambridge (a third-party site). Tap the name to view a paper, or ↓ to download. ${ext(url(sess.slug), "Open this session on PapaCambridge")} ${officialLink(s)}</p>`;
     } catch (err) { if (id === view) fail(err, url(sess.slug)); }
   }
@@ -196,11 +221,14 @@
       return drawSubject();
     }
     if (t.dataset.open) { S.subject = byslug(t.dataset.open); remember(S.subject); return drawSubject(); }
+    if (t.dataset.allspec) { t.disabled = true; return drawAllSpecimens($("#pfSpec"), S.spec || []); }
     if (t.dataset.sess) { S.session = { slug: t.dataset.sess, label: t.dataset.label }; return drawSession(); }
     if (t.dataset.go === "home") return drawHome();
     if (t.dataset.go === "subject") return drawSubject();
   });
   drawHome(false);
+  // Lets other parts of the site (the Overview "Your subjects" shortcuts) open the finder on a search.
+  window.PapaFinder.search = q => { S.level = "all"; S.q = String(q || ""); drawHome(false); };
 
   // Fresh data from the daily sync (silently skipped if the sync isn't set up).
   const atHome = () => !S.subject && !S.session;
