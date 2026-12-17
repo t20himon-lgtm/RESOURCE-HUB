@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b1020">
+<title>Admin dashboard · LevelUp</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+
+<!-- Access gate: sign-in, errors and "not an admin" messages. Hidden once access is verified. -->
+<section class="gate" id="gate" aria-live="polite">
+  <div class="eyebrow">LEVELUP · RESTRICTED AREA</div>
+  <h1 id="gateTitle">Checking admin access…</h1>
+  <p id="gateMessage">Verifying your account.</p>
+  <form id="signinForm" hidden>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="email" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button type="submit" id="signinBtn">Sign in</button>
+  </form>
+  <p><button type="button" class="secondary" id="gateSignOut" hidden>Sign out</button></p>
+  <p class="small"><a href="/">← Back to Resource Hub</a> (signing in with Google there also works here)</p>
+</section>
+
+<main class="wrap" id="dashboard" hidden>
+  <div class="top">
+    <div>
+      <div class="eyebrow">LEVELUP · CONTENT OPERATIONS</div>
+      <h1>Admin dashboard</h1>
+      <p>Monitor PapaCambridge discovery, inspect new listings, and run protected sync batches.</p>
+    </div>
+    <div class="who">
+      <span class="small" id="whoami"></span>
+      <div class="actions"><a class="back" href="/">← Resource hub</a><button class="secondary" id="signOut" type="button">Sign out</button></div>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div class="eyebrow">SYSTEM CHECK</div>
+    <div class="chips" id="health"><span class="chip">Checking…</span></div>
+  </section>
+
+  <section class="panel">
+    <div class="row">
+      <button id="run" type="button">Run one sync batch</button>
+      <button class="secondary" id="runAll" type="button">Run until pass complete</button>
+      <button class="secondary" id="stop" type="button" hidden>Stop</button>
+      <button class="secondary" id="refresh" type="button">Refresh status</button>
+    </div>
+    <div class="status" id="message" aria-live="polite">Status has not been loaded yet.</div>
+    <p class="small">A batch makes up to ~36 requests and can take up to a minute. The Worker re-verifies your Admin role on every batch. The scheduled job also runs automatically every 15 minutes.</p>
+  </section>
+
+  <div class="stats">
+    <div class="stat"><small>SYNC STORAGE</small><b id="enabled">—</b></div>
+    <div class="stat"><small>SUBJECTS IN PASS</small><b id="total">—</b></div>
+    <div class="stat"><small>SCANNED CURSOR</small><b id="cursor">—</b></div>
+    <div class="stat"><small>NEW ITEMS IN FEED</small><b id="count">—</b></div>
+  </div>
+
+  <section class="panel">
+    <div class="top"><div><div class="eyebrow">DAILY PASS</div><h2>Scanning progress</h2></div><b id="percent">—</b></div>
+    <div class="bar"><span id="progress"></span></div>
+    <div class="grid2">
+      <div><small class="small">Last run</small><div id="lastRun">—</div></div>
+      <div><small class="small">Pass day</small><div id="passDay">—</div></div>
+      <div><small class="small">Last error</small><div id="lastError" class="status">None reported</div></div>
+      <div><small class="small">Older-session scan</small><div id="deep" class="status">—</div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="top"><div><div class="eyebrow">DISCOVERY FEED</div><h2>Recently discovered</h2></div><span class="small" id="feedCount"></span></div>
+    <div class="feed" id="feed"><div class="empty">Loading updates…</div></div>
+  </section>
+
+  <footer class="status">This dashboard reports what your Worker stored. It does not prove that every historical PDF exists or is reachable.</footer>
+</main>
+
+<script src="/supabase-loader.js"></script>
+<script src="/config.js"></script>
+<script src="/admin.js"></script>
+</body>
+</html>
