@@ -26,7 +26,8 @@ const fakeFetch = async url => {
 const bundled = async () => [{ id: "alevel", label: "AS & A Level", page: "as-and-a-level", items: [["Accounting", "9706", "as-and-a-level-accounting-9706", 0], ["Mathematics", "9709", "as-and-a-level-mathematics-9709", 0], ["Physics", "9702", "as-and-a-level-physics-9702", 0]] }];
 const run = (day, extra = {}) => runBatch({ kv, fetch: fakeFetch, bundled, delay: 0, now: () => new Date(day + "T03:00:00Z"), budget: 40, ...extra });
 const updates = () => JSON.parse(kvMap.get("updates") || "[]");
-const full = async day => { let r, n = 0; do { r = await run(day); n++; } while (!r.idle && n < 20); return n; };
+const full = async day => { let r, n = 0; do { r = await run(day); n++; } while (!r.passDone && n < 30); return n; };   // finish today's pass
+const deepCycles = async (day, more) => { const goal = JSON.parse(kvMap.get("state")).deep.cycle + more; let n = 0; while (JSON.parse(kvMap.get("state")).deep.cycle < goal && n++ < 60) await run(day); return n; };
 
 // parseIndex ignores session folders and picks codes from slugs
 const px = parseIndex(`<a href="/papers/caie/as-and-a-level-biology-9700">Biology (9700) No Content Available</a><a href="/papers/caie/as-and-a-level-biology-9700-2024-may-june">x</a>`, "as-and-a-level");
@@ -36,7 +37,7 @@ assert.deepEqual(px, [["Biology", "9700", "as-and-a-level-biology-9700", 1]]);
 await full("2026-12-17");
 assert.equal(updates().length, 0, "baseline should not flag anything");
 assert.ok(kvMap.has("snap:as-and-a-level-mathematics-9709"));
-assert.equal((await run("2026-12-17")).idle, true, "no second pass on the same day");
+const again = await run("2026-12-17"); assert.equal(again.passDone, true); assert.equal(again.checked, 0, "no second daily pass on the same day");
 
 // Day 2: new subject, new year folder, new file in the latest session
 site.index["as-and-a-level"].push("chemistry-9701"); site.sessions["as-and-a-level-chemistry-9701"] = ["2024-may-june"];
@@ -51,19 +52,34 @@ assert.ok(JSON.parse(kvMap.get("directory")).levels[0].items.some(i => i[2] === 
 // Day 3: nothing changed, so nothing new
 await full("2026-12-19");
 assert.equal(updates().length, 3);
+assert.ok(updates().find(u => u.kind === "file").links.length === 2, "new papers come with links");
+
+// Older sessions: baseline them, then notice a file added later to a 2023 session, with links
+site.sessions["as-and-a-level-mathematics-9709"].push("2022-may-june", "2021-may-june");
+site.files["as-and-a-level-mathematics-9709-2022-may-june"] = ["9709_s22_qp_11.pdf"];
+await full("2026-12-20"); await deepCycles("2026-12-20", 2);
+assert.ok(kvMap.has("deep:as-and-a-level-mathematics-9709"), "older sessions baselined");
+const before = updates().length;
+site.files["as-and-a-level-mathematics-9709-2022-may-june"].push("9709_s22_ms_11.pdf");
+await deepCycles("2026-12-20", 2);
+const old = updates().find(u => u.older);
+assert.ok(old, "added file in an older session is flagged"); assert.equal(updates().length, before + 1);
+assert.match(old.links[0].view, /viewer\/caie\/9709_s22_ms_11/); assert.match(old.url, /2022-may-june/);
+await deepCycles("2026-12-20", 3); assert.equal(updates().length, before + 1, "no repeat flags");
+console.log("older-session scan OK:", old.text);
 
 // Guard: a broken index page must not wipe or shrink the directory
 site.index["as-and-a-level"] = [];
-await full("2026-12-20");
+await full("2026-12-21");
 assert.equal(JSON.parse(kvMap.get("directory")).levels[0].items.length, 4, "directory unchanged");
 assert.match(JSON.parse(kvMap.get("state")).lastError, /left unchanged/);
 site.index["as-and-a-level"] = ["accounting-9706", "mathematics-9709", "physics-9702", "chemistry-9701"];
 
 // Rate limiting stops the batch without losing the position
-site.fail = 429; const r429 = await run("2026-12-21"); site.fail = null;
+site.fail = 429; const r429 = await run("2026-12-22"); site.fail = null;
 assert.ok(r429.errors.some(e => /429/.test(e)));
 
 // robots.txt disallow pauses everything
 site.robots = "User-agent: *\nDisallow: /papers/"; kvMap.set("state", JSON.stringify({ cursor: 9, passDay: "2026-12-20", total: 4 }));
-const rb = await run("2026-12-22"); assert.ok(rb.errors.some(e => /robots/.test(e)) && rb.checked === 0);
+const rb = await run("2026-12-23"); assert.ok(rb.errors.some(e => /robots/.test(e)) && rb.checked === 0);
 console.log("All sync tests passed.");
