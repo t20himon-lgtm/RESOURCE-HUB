@@ -18,6 +18,8 @@ export const yearOf = l => { const m = /\b((?:19|20)\d{2})\b/.exec(l); return m 
 export const rankOf = l => /oct|nov|winter/i.test(l) ? 0 : /may|jun|summer/i.test(l) ? 1 : /feb|mar/i.test(l) ? 2 : 3;
 const text = h => h.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 class RateLimit extends Error {}
+const keyOf = f => new URL(f.viewer || f.download).pathname + "|" + (f.file || "");
+const linksOf = fs => fs.slice(0, 4).map(f => ({ title: f.title, view: f.viewer || "", dl: f.download || "" }));
 
 // Reads a level index page (e.g. /papers/caie/as-and-a-level) into [name, codes, slug, noContent] rows.
 export function parseIndex(html, prefix) {
@@ -56,13 +58,47 @@ export async function runBatch(opt) {
   if (!dir) { dir = { levels: await opt.bundled(), updated: iso }; dirChanged = true; }
   const flat = () => dir.levels.flatMap(l => l.items.map(it => ({ level: l, it })));
   let list = flat();
-  if (state.cursor >= list.length && state.passDay === day) { report.idle = true; return report; }
+  const passPending = !(state.cursor >= list.length && state.passDay === day);
 
   const fresh = [];
   const add = u => { fresh.push({ t: iso, ...u }); report.newItems++; };
 
+  let deepState = state.deep || { i: 0, j: 0, cycle: 0 };
+
+  // Walks every subject's sessions (except the 2 newest, which the daily pass covers), a few pages per run.
+  // The first visit to a session records a baseline; later visits flag files that were added since.
+  async function deepScan() {
+    const n = list.length; let guard = n * 2;
+    while (B.left >= 12 && guard-- > 0) {
+      const { level, it } = list[deepState.i % n], [name, code, slug, nc] = it;
+      const advance = () => { deepState.i = (deepState.i + 1) % n; deepState.j = 0; if (deepState.i === 0) deepState.cycle++; };
+      if (nc) { advance(); continue; }
+      const snap = await kvGet("snap:" + slug);
+      if (!snap) { advance(); continue; }                           // not baselined by the daily pass yet
+      const dated = snap.sessions.filter(sl => yearOf(sl)).sort((a, b) => yearOf(b) - yearOf(a) || rankOf(a) - rankOf(b));
+      const older = [...dated.slice(2), ...snap.sessions.filter(sl => !yearOf(sl))];
+      if (deepState.j >= older.length) { advance(); continue; }
+      const deep = (await kvGet("deep:" + slug)) || { files: {} };
+      let dirty = false;
+      while (deepState.j < older.length && B.left >= 8) {
+        const sl = older[deepState.j], label = sl.slice(slug.length + 1);
+        let pg; try { pg = parsePage(await page(sl), sl); } catch (e) { if (e instanceof RateLimit) { if (dirty) await kvPut("deep:" + slug, deep); throw e; } report.errors.push(`${sl}: ${e.message}`); deepState.j++; continue; }
+        const keys = pg.files.map(keyOf), prev = deep.files[sl];
+        if (prev) {
+          const added = pg.files.filter((f, i) => !prev.includes(keys[i]));
+          if (added.length) add({ kind: "file", older: true, level: level.id, name, code, slug, sess: { slug: sl, label }, count: added.length, links: linksOf(added), url: `${PC}/papers/caie/${sl}`,
+            text: `${name} ${code} ${label.replace(/-/g, " ")}: ${added.length} new file${added.length === 1 ? "" : "s"} in an older session (${added.slice(0, 3).map(f => f.title).join(", ")}${added.length > 3 ? ", …" : ""})` });
+        }
+        if (!prev || keys.join() !== prev.join()) { deep.files[sl] = keys; dirty = true; }
+        report.deepChecked = (report.deepChecked || 0) + 1; deepState.j++;
+      }
+      if (dirty) await kvPut("deep:" + slug, deep);
+      if (deepState.j >= older.length) advance();
+    }
+  }
+
   try {
-    if (state.cursor >= list.length || !state.passDay) {            // start a new daily pass
+    if (passPending && (state.cursor >= list.length || !state.passDay)) {            // start a new daily pass
       const r = await B.fetch(`${PC}/robots.txt`, { headers: UA }); B.left--;
       if (!r.ok) throw new Error(`Cannot verify robots.txt (HTTP ${r.status}); sync paused.`);
       let wild = false; const dis = [];
@@ -78,32 +114,32 @@ export async function runBatch(opt) {
         if (found.length < Math.ceil(L.items.length * 0.6)) { report.errors.push(`${L.label} index: parsed only ${found.length} of ${L.items.length} known subjects, so the directory was left unchanged.`); continue; }
         for (const f of found) {
           const have = L.items.find(i => i[2] === f[2]);
-          if (!have) { L.items.push(f); dirChanged = true; add({ kind: "subject", level: L.id, name: f[0], code: f[1], slug: f[2], text: `New subject: ${f[0]} ${f[1]}` }); }
-          else if (have[3] && !f[3]) { have[3] = 0; dirChanged = true; add({ kind: "subject", level: L.id, name: f[0], code: f[1], slug: f[2], text: `${f[0]} ${f[1]} now has files` }); }
+          if (!have) { L.items.push(f); dirChanged = true; add({ kind: "subject", level: L.id, name: f[0], code: f[1], slug: f[2], url: `${PC}/papers/caie/${f[2]}`, text: `New subject: ${f[0]} ${f[1]}` }); }
+          else if (have[3] && !f[3]) { have[3] = 0; dirChanged = true; add({ kind: "subject", level: L.id, name: f[0], code: f[1], slug: f[2], url: `${PC}/papers/caie/${f[2]}`, text: `${f[0]} ${f[1]} now has files` }); }
         }
       }
       state = { ...state, cursor: 0, passDay: day }; list = flat();
     }
-    while (B.left >= 12 && state.cursor < list.length) {
+    while (passPending && B.left >= 12 && state.cursor < list.length) {
       const { level, it } = list[state.cursor], [name, code, slug, nc] = it;
       if (!nc) {
         try {
           const snap = await kvGet("snap:" + slug), top = parsePage(await page(slug), slug);
           const cur = { sessions: top.sessions.map(s => s.slug), files: {} };
           const newS = snap ? top.sessions.filter(s => !snap.sessions.includes(s.slug)) : [];
-          newS.forEach(s => add({ kind: "session", level: level.id, name, code, slug, sess: s, text: `${name} ${code}: ${s.label.replace(/-/g, " ")}` }));
+          newS.forEach(s => add({ kind: "session", level: level.id, name, code, slug, sess: s, url: `${PC}/papers/caie/${s.slug}`, text: `${name} ${code}: ${s.label.replace(/-/g, " ")}` }));
           const dated = top.sessions.filter(s => yearOf(s.label)).sort((a, b) => yearOf(b.label) - yearOf(a.label) || rankOf(a.label) - rankOf(b.label));
           const targets = [...new Map([...dated.slice(0, 2), ...newS.filter(s => yearOf(s.label)).slice(0, 2)].map(s => [s.slug, s])).values()];
           for (const s of targets) {
             if (B.left < 8) break;
             const prev0 = snap && snap.files && snap.files[s.slug];
             let pg; try { pg = parsePage(await page(s.slug), s.slug); } catch (e) { if (e instanceof RateLimit) throw e; report.errors.push(`${s.slug}: ${e.message}`); if (prev0) cur.files[s.slug] = prev0; continue; }
-            const keys = pg.files.map(f => new URL(f.viewer || f.download).pathname + "|" + (f.file || ""));
+            const keys = pg.files.map(keyOf);
             cur.files[s.slug] = keys;
             const prev = snap && snap.files && snap.files[s.slug];
             if (prev) {
               const added = pg.files.filter((f, i) => !prev.includes(keys[i]));
-              if (added.length) add({ kind: "file", level: level.id, name, code, slug, sess: s, count: added.length,
+              if (added.length) add({ kind: "file", level: level.id, name, code, slug, sess: s, count: added.length, links: linksOf(added), url: `${PC}/papers/caie/${s.slug}`,
                 text: `${name} ${code} ${s.label.replace(/-/g, " ")}: ${added.length} new file${added.length === 1 ? "" : "s"} (${added.slice(0, 3).map(f => f.title).join(", ")}${added.length > 3 ? ", …" : ""})` });
             }
           }
@@ -112,7 +148,12 @@ export async function runBatch(opt) {
       }
       state.cursor++; report.checked++;
     }
+    // Deep scan: once today's pass is done, spend the remaining budget walking through OLDER sessions.
+    if (state.passDay === day && state.cursor >= list.length) await deepScan();
   } catch (e) { report.errors.push(e.message); }
+  report.passDone = state.cursor >= list.length;
+  report.idle = report.passDone && !report.deepChecked;
+  state.deep = deepState;
 
   state.total = list.length; state.lastRun = iso; state.lastError = report.errors[0] || "";
   if (fresh.length) {

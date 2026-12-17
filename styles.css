@@ -161,6 +161,9 @@ button.pf-card:hover,button.pf-card:focus-visible{border-color:#a99aff;transform
 @media(max-width:420px){.pf-grid{grid-template-columns:1fr}}
 .pf-sub{font:500 12px 'DM Sans';color:#a3adc2;margin-left:8px}
 .pf-newlist{display:flex;flex-direction:column;gap:8px}
-.pf-new{display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:left;background:var(--panel);border:1px solid #3c3764;border-radius:12px;padding:12px 14px;color:inherit;font-size:13px;min-height:44px}
-.pf-new:hover,.pf-new:focus-visible{border-color:#a99aff}
-.pf-new small{color:#8fe0b9;font-size:12px;white-space:nowrap}
+.pf-new{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:var(--panel);border:1px solid #3c3764;border-radius:12px;padding:10px 14px;font-size:13px}
+.pf-new>button{background:none;border:0;color:inherit;text-align:left;font-size:13px;font-weight:600;padding:6px 0;flex:1;min-width:220px}
+.pf-new>button:hover,.pf-new>button:focus-visible{color:#c0b1ff}
+.pf-new>small{color:#8fe0b9;font-size:12px;white-space:nowrap}
+.pf-newlinks{display:flex;flex-wrap:wrap;gap:6px 14px;width:100%}
+.pf-newlinks a{color:#c0b1ff;font-size:12px;text-decoration:none}.pf-newlinks a:hover{text-decoration:underline}

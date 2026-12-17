@@ -132,7 +132,7 @@
         return;
       }
       const fresh = NEW.filter(u => byslug(u.slug)).slice(0, 8);
-      out.innerHTML = (fresh.length ? `<h3 class="pf-h">New on PapaCambridge <small class="pf-sub">found by the daily check</small></h3><div class="pf-newlist">${fresh.map((u, i) => `<button type="button" class="pf-new" data-new="${NEW.indexOf(u)}"><span>${e(u.text)}</span><small>${e(String(u.t || "").slice(0, 10))}</small></button>`).join("")}</div>` : "")
+      out.innerHTML = (fresh.length ? `<h3 class="pf-h">New on PapaCambridge <small class="pf-sub">found by the daily check</small></h3><div class="pf-newlist">${fresh.map(u => `<div class="pf-new"><button type="button" data-new="${NEW.indexOf(u)}">${e(u.text)}</button><small>${e(String(u.t || "").slice(0, 10))}</small><span class="pf-newlinks">${(u.links || []).filter(l => ok(l.view) || ok(l.dl)).map(l => `<a href="${e(ok(l.view) || ok(l.dl))}" target="_blank" rel="noopener noreferrer">${e(l.title)} ↗</a>`).join("")}${ok(u.url) ? `<a href="${e(u.url)}" target="_blank" rel="noopener noreferrer">Open on PapaCambridge ↗</a>` : ""}</span></div>`).join("")}</div>` : "")
         + (rec.length ? `<h3 class="pf-h">Recently opened</h3><div class="pf-grid">${rec.map(card).join("")}</div>` : "")
         + `<h3 class="pf-h">Popular subjects</h3><div class="pf-grid">${pop.map(card).join("")}</div>`
         + `<p class="pf-count">Or choose a qualification above to browse every subject. ${ext(url(P.levels[0].page), "All subjects on PapaCambridge")}</p>`;

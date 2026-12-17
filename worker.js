@@ -38,7 +38,7 @@ async function syncApi(request, url, env, ctx) {
   if (!env.PAPA_KV) return json({ enabled: false, updates: [], levels: null });
   if (url.pathname === "/api/updates") {
     const [updates, state] = await Promise.all([env.PAPA_KV.get("updates", "json"), env.PAPA_KV.get("state", "json")]);
-    return json({ enabled: true, updates: (updates || []).slice(0, 60), state: state && { passDay: state.passDay, cursor: state.cursor, total: state.total, lastRun: state.lastRun, lastError: state.lastError } }, 200, { "cache-control": "public, max-age=300" });
+    return json({ enabled: true, updates: (updates || []).slice(0, 60), state: state && { passDay: state.passDay, cursor: state.cursor, total: state.total, lastRun: state.lastRun, lastError: state.lastError, deep: state.deep } }, 200, { "cache-control": "public, max-age=300" });
   }
   if (url.pathname === "/api/directory") {
     const dir = await env.PAPA_KV.get("directory", "json");
