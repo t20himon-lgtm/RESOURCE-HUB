@@ -14,19 +14,18 @@ The first pass builds a baseline, so nothing is flagged "new" on day one.
 
 ## Set up (once)
 1. Deploy as usual. `wrangler.jsonc` already declares the `PAPA_KV` binding with a namespace ID. Confirm that this ID exists in the same Cloudflare account as the Worker.
-2. Required for manual runs: Cloudflare > your Worker > Settings > Variables and secrets, add a secret `SYNC_TOKEN` with at least 32 characters. Never put it in a file.
-3. Open `/api/updates` on your site. `"enabled": true` means the storage is connected.
+2. Open `/api/updates` on your site. `"enabled": true` means the storage is connected.
 4. If the deploy fails with a message about the KV namespace, run `npx wrangler kv namespace create PAPA_KV`, then add `"id": "<the id>"` to the `kv_namespaces` entry. The id is not a secret.
 
 ## Check it works
-- Manual sync is intended to run from `/admin-sync.html`. The request requires both `Authorization: Bearer YOUR_SYNC_TOKEN` and `X-LevelUp-Session: YOUR_SUPABASE_ACCESS_TOKEN`; the Worker verifies the session and Admin role. A curl request without both headers is rejected.
+- Manual sync is intended to run from `/admin-sync.html`. The request sends the current Supabase access token as a Bearer token; the Worker verifies the token with Supabase Auth and checks the Admin role in `profiles`.
 - `/api/updates` shows the feed and progress (`cursor` of `total`, `lastRun`, `lastError`).
 - Cloudflare > Worker > Logs shows each scheduled run.
 
 ## Limits and settings
 - **Schedule:** every 15 minutes, in small batches. One full pass finishes per UTC day, then it waits for the next day.
-- **Older papers are slow on the free plan:** the daily pass uses most of the budget first.
-- **Free plan:** a Worker run can make about 50 outside requests (KV calls count too). `SYNC_BUDGET` defaults to 40, which covers roughly 8 subjects per run, so the pass takes about 12 hours. On a paid plan, set `SYNC_BUDGET` to 900 and a pass finishes in minutes.
+- **Older papers are slow on the free plan:** the daily pass uses most of the budget first. Older-session checks use only the remaining safe budget.
+- **Budget safety:** `SYNC_BUDGET` defaults to 36 and is hard-capped at 45 operations per run. The batch reserves capacity to save the update feed and progress state. KV reads/writes and upstream requests all count toward the internal budget. Actual subjects per run vary with the number of recent sessions and newly discovered items; do not assume a fixed completion time. Increasing the setting above 45 has no effect.
 - **Boards:** only Cambridge (CAIE) is enabled. The parsers are written for PapaCambridge's CAIE pages. Other boards (Edexcel, AQA, OCR, IB…) need a source that permits this kind of checking and a confirmed page layout, then an entry in `BOARDS` in `sync.mjs`.
 - **Not verified live:** the parsers were tested against pages shaped like PapaCambridge's, not the live site. If `lastError` in `/api/updates` says an index "parsed only X of Y", PapaCambridge's layout differs and `parseIndex` in `sync.mjs` needs adjusting. Nothing is damaged in that case.
 - **Tests:** `node test-sync.mjs`.
@@ -35,6 +34,6 @@ The first pass builds a baseline, so nothing is flagged "new" on day one.
 - Open `/admin-sync.html` on the deployed site to view KV connection status, daily-pass progress, the latest run/error, older-session scan position, and the recent discovery feed.
 - The dashboard reads public status from `GET /api/updates` and triggers one manual batch with `POST /api/sync`.
 - The dashboard checks the current Supabase session and requires `profiles.role = 'admin'` before showing its controls.
-- The Worker independently validates the Supabase access token against Supabase Auth and checks the user's `profiles.role` before it starts a manual batch. It also requires the `SYNC_TOKEN` Worker secret (minimum 32 characters).
-- Enter the `SYNC_TOKEN` only when manually running a batch. It is sent in the Authorization header and cleared from the input after the request; it is not stored in browser storage. Never commit it to GitHub or put it in frontend source.
-- The dashboard link is visible from the Admin review page. Hiding the UI is not the security boundary; both the Worker token and server-side Admin verification are enforced.
+- The Worker independently validates the Supabase access token against Supabase Auth and checks the user's `profiles.role` before it starts a manual batch. It requires a valid Supabase access token and a verified Admin profile.
+- No separate sync token is required. The dashboard refreshes the Supabase session, and the Worker performs its own Admin verification.
+- The dashboard link is visible from the Admin review page. Hiding the UI is not the security boundary; server-side Admin verification is enforced.

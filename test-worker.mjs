@@ -18,9 +18,9 @@ assert.equal((await res.json()).error.includes('PAPA_KV'), true);
 // Manual sync rejects invalid/missing authentication before doing work.
 res = await worker.fetch(req('/api/sync', 'POST'), env({
   PAPA_KV: { get: async () => null, put: async () => {} },
-  SYNC_TOKEN: 'x'.repeat(40), SUPABASE_URL: 'https://project.supabase.co', SUPABASE_ANON_KEY: 'public-anon-key'
+  SUPABASE_URL: 'https://project.supabase.co', SUPABASE_ANON_KEY: 'public-anon-key'
 }), { waitUntil() {} });
-assert.equal(res.status, 403);
+assert.equal(res.status, 401);
 
 // Publishable keys are allowed; Supabase secret and legacy service-role JWTs are refused.
 res = await worker.fetch(req('/config.js'), env({ SUPABASE_URL: 'https://project.supabase.co', SUPABASE_ANON_KEY: 'sb_publishable_public' }), { waitUntil() {} });
@@ -32,4 +32,15 @@ const legacySecret = `header.${payload}.signature`;
 res = await worker.fetch(req('/config.js'), env({ SUPABASE_URL: 'https://project.supabase.co', SUPABASE_ANON_KEY: legacySecret }), { waitUntil() {} });
 assert.equal(res.status, 500);
 
-console.log('All Worker route/security smoke tests passed (6 cases).');
+
+// Root-folder static hosting must expose only the public website allowlist.
+for (const path of ['/', '/index.html', '/admin-sync.html', '/styles.css', '/app.js', '/auth.js', '/browse.js', '/papers.js', '/paperdb.js', '/papacambridge.js', '/papacambridge-data.js', '/cambridge-official-pages.js']) {
+  res = await worker.fetch(req(path), env({}), { waitUntil() {} });
+  assert.equal(res.status, 200, `${path} should be served from the root asset folder`);
+}
+for (const path of ['/schema.sql', '/papers.sql', '/sync.mjs', '/wrangler.jsonc', '/package.json', '/test-worker.mjs']) {
+  res = await worker.fetch(req(path), env({}), { waitUntil() {} });
+  assert.equal(res.status, 404, `${path} must not be publicly served`);
+}
+
+console.log('All Worker route/security smoke tests passed, including root-folder asset allowlisting.');

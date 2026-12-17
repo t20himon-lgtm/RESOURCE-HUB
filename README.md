@@ -108,7 +108,7 @@ The offline seed audit is in `seed-paper-audit.csv`. It reports what is actually
 
 ## Layout
 
-Everything lives in this one folder, with no subfolders (the build creates a temporary `dist/` folder):
+Everything lives in this one folder, with no generated the project root folder. Cloudflare serves only the public asset allowlist from the project root; the Worker blocks source, SQL, CSV, and test files.
 
 - Website: `index.html`, `admin-sync.html`, `styles.css`, `app.js`, `auth.js`, `browse.js`, `papers.js`, `paperdb.js`, `papacambridge.js`, `papacambridge-data.js`, `cambridge-official-pages.js`, `config.example.js`
 - Worker: `worker.js`, `sync.mjs`, `papa-parse.mjs`
@@ -116,3 +116,10 @@ Everything lives in this one folder, with no subfolders (the build creates a tem
 - Database SQL: `schema.sql`, `papers.sql`
 - Data: `*.csv`
 - Docs: other `*.md` and `*.txt` files
+
+
+### Sync reliability notes
+
+- Sync batches use a 36-operation default budget with a hard 45-operation ceiling and reserve capacity for saving progress.
+- Temporary subject-page failures keep the cursor in place for retry on the next run. Three consecutive failures are reported and deferred to the next daily pass.
+- The sync records provider links and metadata only; it does not guarantee that every Cambridge paper is publicly available.

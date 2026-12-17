@@ -18,6 +18,7 @@ export const yearOf = l => { const m = /\b((?:19|20)\d{2})\b/.exec(l); return m 
 export const rankOf = l => /oct|nov|winter/i.test(l) ? 0 : /may|jun|summer/i.test(l) ? 1 : /feb|mar/i.test(l) ? 2 : 3;
 const text = h => h.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 class RateLimit extends Error {}
+class BudgetExhausted extends Error {}
 const keyOf = f => new URL(f.viewer || f.download).pathname + "|" + (f.file || "");
 const linksOf = fs => fs.slice(0, 4).map(f => ({ title: f.title, view: f.viewer || "", dl: f.download || "" }));
 
@@ -40,20 +41,37 @@ export function parseIndex(html, prefix) {
 }
 
 export async function runBatch(opt) {
-  const B = { left: opt.budget ?? 40, kv: opt.kv, fetch: opt.fetch ?? fetch, delay: opt.delay ?? 400 };
+  // Do not store the Worker global fetch function directly and then invoke it as
+  // B.fetch(...). Cloudflare's fetch implementation can reject that altered
+  // receiver with "Illegal invocation". Keep the global receiver intact.
+  const fetchImpl = opt.fetch
+    ? (...args) => opt.fetch(...args)
+    : (...args) => globalThis.fetch(...args);
+  // Keep a hard ceiling below the typical Worker subrequest ceiling and reserve
+  // capacity for persisting state/feed at the end of a batch.
+  const requestedBudget = Number(opt.budget ?? 36);
+  const B = { left: Math.max(12, Math.min(45, Number.isFinite(requestedBudget) ? requestedBudget : 36)),
+    kv: opt.kv, fetch: fetchImpl, delay: opt.delay ?? 400, reserve: 5 };
+  const spend = (reserve = B.reserve) => {
+    if (B.left <= reserve) throw new BudgetExhausted('Batch budget reached; remaining work will continue on the next run.');
+    B.left--;
+  };
   const now = (opt.now ? opt.now() : new Date()), iso = now.toISOString(), day = iso.slice(0, 10);
   const report = { checked: 0, newItems: 0, errors: [], idle: false };
-  const kvGet = async k => { B.left--; return B.kv.get(k, "json"); };
-  const kvPut = async (k, v) => { B.left--; await B.kv.put(k, JSON.stringify(v)); };
+  const kvGet = async k => { spend(); return B.kv.get(k, "json"); };
+  const kvPut = async (k, v) => { spend(); await B.kv.put(k, JSON.stringify(v)); };
+  const commitGet = async k => { spend(0); return B.kv.get(k, "json"); };
+  const commitPut = async (k, v) => { spend(0); await B.kv.put(k, JSON.stringify(v)); };
   const page = async path => {
-    B.left--; await wait(B.delay);
-    const r = await B.fetch(`${PC}/papers/caie/${path}`, { headers: UA, redirect: "follow" });
+    spend(); await wait(B.delay);
+    const r = await B.fetch(`${PC}/papers/caie/${path}`, { headers: UA, redirect: "follow", signal: AbortSignal.timeout(12000) });
     if (r.status === 429 || r.status === 503) throw new RateLimit(`PapaCambridge returned ${r.status}`);
     if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
     return r.text();
   };
 
-  let state = (await kvGet("state")) || { cursor: 0, passDay: "", total: 0 };
+  let state = (await kvGet("state")) || { cursor: 0, passDay: "", total: 0, subjectRetries: {} };
+  state.subjectRetries ||= {};
   let dir = await kvGet("directory"), dirChanged = false;
   if (!dir) { dir = { levels: await opt.bundled(), updated: iso }; dirChanged = true; }
   const flat = () => dir.levels.flatMap(l => l.items.map(it => ({ level: l, it })));
@@ -88,7 +106,7 @@ export async function runBatch(opt) {
       let dirty = false;
       while (deepState.j < older.length && B.left >= 8) {
         const sl = older[deepState.j], label = sl.slice(slug.length + 1);
-        let pg; try { pg = parsePage(await page(sl), sl); } catch (e) { if (e instanceof RateLimit) { if (dirty) await kvPut("deep:" + slug, deep); throw e; } report.errors.push(`${sl}: ${e.message}`); deepState.j++; continue; }
+        let pg; try { pg = parsePage(await page(sl), sl); } catch (e) { if (e instanceof RateLimit || e instanceof BudgetExhausted) { if (dirty) await kvPut("deep:" + slug, deep); throw e; } report.errors.push(`${sl}: ${e.message}`); deepState.j++; continue; }
         const keys = pg.files.map(keyOf), prev = deep.files[sl];
         if (prev) {
           const added = pg.files.filter((f, i) => !prev.includes(keys[i]));
@@ -105,7 +123,8 @@ export async function runBatch(opt) {
 
   try {
     if (passPending && (state.cursor >= list.length || !state.passDay)) {            // start a new daily pass
-      const r = await B.fetch(`${PC}/robots.txt`, { headers: UA }); B.left--;
+      spend();
+      const r = await B.fetch(`${PC}/robots.txt`, { headers: UA, signal: AbortSignal.timeout(12000) });
       if (!r.ok) throw new Error(`Cannot verify robots.txt (HTTP ${r.status}); sync paused.`);
       let wild = false; const dis = [];
       for (const raw of (await r.text()).split(/\r?\n/)) {
@@ -116,7 +135,7 @@ export async function runBatch(opt) {
       if (dis.some(rule => rule === "/" || "/papers/caie/".startsWith(rule))) throw new Error("robots.txt disallows /papers/caie/; sync paused.");
       for (const L of dir.levels) {                                  // add new subjects, never delete
         if (!L.page) continue;
-        let found; try { found = parseIndex(await page(L.page), L.page); } catch (e) { if (e instanceof RateLimit) throw e; report.errors.push(`${L.label} index: ${e.message}`); continue; }
+        let found; try { found = parseIndex(await page(L.page), L.page); } catch (e) { if (e instanceof RateLimit || e instanceof BudgetExhausted) throw e; report.errors.push(`${L.label} index: ${e.message}`); continue; }
         if (found.length < Math.ceil(L.items.length * 0.6)) { report.errors.push(`${L.label} index: parsed only ${found.length} of ${L.items.length} known subjects, so the directory was left unchanged.`); continue; }
         for (const f of found) {
           const have = L.items.find(i => i[2] === f[2]);
@@ -124,10 +143,11 @@ export async function runBatch(opt) {
           else if (have[3] && !f[3]) { have[3] = 0; dirChanged = true; add({ kind: "subject", level: L.id, name: f[0], code: f[1], slug: f[2], url: `${PC}/papers/caie/${f[2]}`, text: `${f[0]} ${f[1]} now has files` }); }
         }
       }
-      state = { ...state, cursor: 0, passDay: day }; list = flat();
+      state = { ...state, cursor: 0, passDay: day, subjectRetries: {} }; list = flat();
     }
-    while (passPending && B.left >= 12 && state.cursor < list.length) {
+    while (passPending && B.left > B.reserve + 6 && state.cursor < list.length) {
       const { level, it } = list[state.cursor], [name, code, slug, nc] = it;
+      let retrySubject = false;
       if (!nc) {
         try {
           const snap = await kvGet("snap:" + slug), top = parsePage(await page(slug), slug);
@@ -150,8 +170,17 @@ export async function runBatch(opt) {
             }
           }
           if (!snap || JSON.stringify([snap.sessions, snap.files]) !== JSON.stringify([cur.sessions, cur.files])) await kvPut("snap:" + slug, cur);
-        } catch (e) { if (e instanceof RateLimit) throw e; report.errors.push(`${slug}: ${e.message}`); }
+          delete state.subjectRetries[slug];
+        } catch (e) {
+          if (e instanceof RateLimit || e instanceof BudgetExhausted) throw e;
+          report.errors.push(`${slug}: ${e.message}`);
+          const attempts = (state.subjectRetries[slug] || 0) + 1;
+          state.subjectRetries[slug] = attempts;
+          retrySubject = attempts <= 2;
+          if (!retrySubject) report.errors.push(`${slug}: skipped after 3 consecutive failed attempts; it will be retried in the next daily pass.`);
+        }
       }
+      if (retrySubject) break;
       state.cursor++; report.checked++;
     }
     // Deep scan: once today's pass is done, spend the remaining budget walking through OLDER sessions.
@@ -163,10 +192,11 @@ export async function runBatch(opt) {
 
   state.total = list.length; state.lastRun = iso; state.lastError = report.errors[0] || "";
   if (fresh.length) {
-    const old = (await kvGet("updates")) || [], seen = new Set(old.map(u => `${u.kind}|${u.sess ? u.sess.slug : u.slug}|${u.text}`));
-    await kvPut("updates", [...fresh.filter(u => !seen.has(`${u.kind}|${u.sess ? u.sess.slug : u.slug}|${u.text}`)), ...old].slice(0, 300));
+    const old = (await commitGet("updates")) || [], seen = new Set(old.map(u => `${u.kind}|${u.sess ? u.sess.slug : u.slug}|${u.text}`));
+    await commitPut("updates", [...fresh.filter(u => !seen.has(`${u.kind}|${u.sess ? u.sess.slug : u.slug}|${u.text}`)), ...old].slice(0, 300));
   }
-  if (dirChanged) { dir.updated = iso; await kvPut("directory", dir); }
-  await kvPut("state", state);
+  if (dirChanged) { dir.updated = iso; await commitPut("directory", dir); }
+  await commitPut("state", state);
+  report.remainingBudget = B.left;
   return report;
 }

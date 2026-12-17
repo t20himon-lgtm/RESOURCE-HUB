@@ -1,4 +1,4 @@
-// Serves /config.js from Cloudflare runtime variables, /api/papa (PapaCambridge listing reader); everything else is static assets.
+// Serves /config.js from Cloudflare runtime variables, /api/papa (PapaCambridge listing reader), and an explicit allowlist of public site assets.
 // Having this script is what allows "Variables and secrets" on the Worker.
 import { PC, parsePage } from "./papa-parse.mjs";
 import { runBatch } from "./sync.mjs";
@@ -49,7 +49,15 @@ async function bundled(env) {
   const m = /window\.PAPA\s*=\s*([\s\S]*?);?\s*$/.exec((await r.text()).trim());
   return JSON.parse(m[1]).levels.map(({ id, label, page, items }) => ({ id, label, page, items }));
 }
-const sync = (env, extra = {}) => runBatch({ kv: env.PAPA_KV, bundled: () => bundled(env), budget: Number(env.SYNC_BUDGET) || 40, ...extra });
+const sync = (env, extra = {}) => runBatch({ kv: env.PAPA_KV, bundled: () => bundled(env), budget: Number(env.SYNC_BUDGET) || 36, ...extra });
+
+// The static asset directory is the project root to avoid a generated dist/ folder.
+// Only these public website files may be served; source, SQL, CSV, config and test files stay blocked.
+const PUBLIC_ASSETS = new Set([
+  "/", "/index.html", "/admin-sync.html", "/styles.css", "/app.js", "/auth.js",
+  "/browse.js", "/papers.js", "/paperdb.js", "/papacambridge.js",
+  "/papacambridge-data.js", "/cambridge-official-pages.js"
+]);
 
 async function syncApi(request, url, env, ctx) {
   if (!env.PAPA_KV) {
@@ -70,22 +78,29 @@ async function syncApi(request, url, env, ctx) {
   }
   // Manual batches require a long Worker secret. The admin page additionally checks the Supabase Admin role.
   if (url.pathname === "/api/sync") {
-    const token = (env.SYNC_TOKEN || "").trim();
     const auth = request.headers.get("authorization") || "";
-    const sessionToken = request.headers.get("x-levelup-session") || "";
+    const sessionToken = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
     if (request.method !== "POST") return json({ error: "method not allowed" }, 405, { allow: "POST" });
-    if (token.length < 32 || auth !== `Bearer ${token}` || !sessionToken || !env.SUPABASE_URL ||
-        !env.SUPABASE_ANON_KEY || isSecretSupabaseKey(env.SUPABASE_ANON_KEY)) {
-      return json({ error: "not allowed" }, 403);
+    if (!sessionToken || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY ||
+        isSecretSupabaseKey(env.SUPABASE_ANON_KEY)) {
+      return json({ error: "valid Supabase session required" }, 401);
+    }
+    let supabaseOrigin;
+    try {
+      const parsed = new URL(env.SUPABASE_URL);
+      if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) throw new Error("invalid URL");
+      supabaseOrigin = parsed.origin;
+    } catch {
+      return json({ error: "SUPABASE_URL must be a valid HTTPS Supabase project URL" }, 503);
     }
     // Verify the real Supabase session and Admin role server-side; never trust a browser role flag.
     try {
       const headers = { apikey: env.SUPABASE_ANON_KEY, authorization: `Bearer ${sessionToken}` };
-      const userResponse = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/auth/v1/user`, { headers });
+      const userResponse = await fetch(`${supabaseOrigin}/auth/v1/user`, { headers });
       if (!userResponse.ok) return json({ error: "admin authentication required" }, 403);
       const user = await userResponse.json();
       if (!user?.id) return json({ error: "admin authentication required" }, 403);
-      const profileUrl = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role`;
+      const profileUrl = `${supabaseOrigin}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role`;
       const profileResponse = await fetch(profileUrl, { headers });
       if (!profileResponse.ok) return json({ error: "admin role could not be verified" }, 403);
       const profiles = await profileResponse.json();
@@ -93,7 +108,13 @@ async function syncApi(request, url, env, ctx) {
     } catch {
       return json({ error: "could not verify admin session" }, 503);
     }
-    return json(await sync(env, { budget: 45 }), 200, { "cache-control": "no-store" });
+    try {
+      const result = await sync(env);
+      const status = result.errors?.length ? 207 : 200;
+      return json(result, status, { "cache-control": "no-store" });
+    } catch (error) {
+      return json({ error: "synchronization failed", detail: String(error?.message || error) }, 503, { "cache-control": "no-store" });
+    }
   }
   return json({ error: "not found" }, 404);
 }
@@ -118,6 +139,7 @@ export default {
         headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "no-store" }
       });
     }
-    return env.ASSETS.fetch(request);
+    if (PUBLIC_ASSETS.has(pathname)) return env.ASSETS.fetch(request);
+    return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
   }
 };

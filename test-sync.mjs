@@ -93,3 +93,71 @@ assert.equal(emptyResult.passDone, true);
 assert.match(emptyResult.errors[0], /No CAIE subjects/);
 
 console.log("All sync tests passed.");
+
+// Regression: a receiver-sensitive global fetch must be invoked with globalThis,
+// not as a property of the internal batch state object.
+{
+  const originalFetch = globalThis.fetch;
+  let receiverFetchCalled = false;
+  const receiverCheckedFetch = function (...args) {
+    receiverFetchCalled = true;
+    assert.equal(this, globalThis, "global fetch must retain globalThis receiver");
+    return fakeFetch(...args);
+  };
+  globalThis.fetch = receiverCheckedFetch;
+  try {
+    const receiverKvMap = new Map();
+    const receiverKv = {
+      get: async (k) => receiverKvMap.has(k) ? JSON.parse(receiverKvMap.get(k)) : null,
+      put: async (k, v) => receiverKvMap.set(k, v)
+    };
+    const result = await runBatch({
+      kv: receiverKv, bundled, delay: 0, budget: 40,
+      now: () => new Date("2026-12-17T03:00:00Z")
+    });
+    assert.ok(receiverFetchCalled, "batch invokes global fetch");
+    assert.ok(result && typeof result === "object", "receiver-safe fetch batch completes");
+    assert.equal(result.errors.some(e => /illegal invocation/i.test(e)), false, "no illegal invocation regression");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+// Regression: a transient subject-page failure keeps the cursor in place so the
+// next scheduled/manual batch retries it instead of silently skipping it all day.
+{
+  const retryMap = new Map();
+  const retryKv = { get: async k => retryMap.has(k) ? JSON.parse(retryMap.get(k)) : null,
+    put: async (k, v) => retryMap.set(k, v) };
+  site.robots = 'User-agent: *\nDisallow: /admin/';
+  let failOnce = true;
+  const retryFetch = async url => {
+    const path = new URL(url).pathname;
+    if (failOnce && path === '/papers/caie/as-and-a-level-accounting-9706') {
+      failOnce = false;
+      return { ok: false, status: 500, text: async () => '' };
+    }
+    return fakeFetch(url);
+  };
+  const oneSubject = async () => [{ id: 'alevel', label: 'AS & A Level', page: 'as-and-a-level',
+    items: [['Accounting', '9706', 'as-and-a-level-accounting-9706', 0]] }];
+  const opts = { kv: retryKv, fetch: retryFetch, bundled: oneSubject, delay: 0, budget: 40,
+    now: () => new Date('2026-12-25T03:00:00Z') };
+  const first = await runBatch(opts);
+  assert.equal(JSON.parse(retryMap.get('state')).cursor, 0, 'transient subject error must preserve cursor');
+  assert.ok(first.errors.some(e => /HTTP 500/.test(e)));
+  const second = await runBatch(opts);
+  assert.ok(JSON.parse(retryMap.get('state')).cursor >= 1, 'next batch should retry and advance after success');
+  assert.ok(second.checked >= 1);
+}
+
+// Regression: oversized configured budgets are clamped to the safe Worker cap.
+{
+  const capMap = new Map();
+  const capKv = { get: async k => capMap.has(k) ? JSON.parse(capMap.get(k)) : null,
+    put: async (k, v) => capMap.set(k, v) };
+  const capped = await runBatch({ kv: capKv, fetch: fakeFetch, bundled, delay: 0, budget: 100,
+    now: () => new Date('2026-12-26T03:00:00Z') });
+  assert.ok(capped.remainingBudget >= 0 && capped.remainingBudget <= 45,
+    'remaining budget must reflect the hard 45-operation cap');
+}

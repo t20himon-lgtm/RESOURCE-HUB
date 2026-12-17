@@ -31,7 +31,7 @@ Do not expose the Supabase `service_role` / `sb_secret_` key in frontend code, G
 - The Admin dashboard checks the signed-in user's `profiles.role` and displays moderation controls only for `admin`.
 - Approve/reject actions update the shared Supabase row and record `reviewed_by` and `reviewed_at`.
 - UI checks are only a convenience. Supabase RLS is the actual authorization boundary; a Member cannot read the full queue or change moderation status by calling the API directly.
-- The sync dashboard checks the Supabase Admin role before showing its controls. The Worker independently validates the Supabase access token and Admin role before starting a manual batch. Manual sync additionally requires the Worker `SYNC_TOKEN` secret (minimum 32 characters). The token is entered only for the request and is not stored in browser storage.
+- The sync dashboard checks the Supabase Admin role before showing its controls. The Worker independently validates the Supabase access token and Admin role before starting a manual batch. Manual sync uses the signed-in Supabase access token; the Worker independently verifies the account and Admin role.
 
 ## Deployment reminder
-After updating the repository, deploy the Worker and static assets together. Run the complete `schema.sql` in Supabase SQL Editor if it has not already been applied. Set `SYNC_TOKEN` as a Cloudflare Worker secret, not as a public variable or repository file.
+After updating the repository, deploy the Worker and static assets together. Run the complete `schema.sql` in Supabase SQL Editor if it has not already been applied. No `SYNC_TOKEN` is required; configure only the Supabase URL, publishable key, and KV binding.
