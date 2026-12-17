@@ -1,7 +1,7 @@
 {
   "name": "resource-hub",
   "private": true,
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "LevelUp international exam resources hub (Cloudflare Worker + Supabase)",
   "engines": { "node": ">=22.0.0" },
   "type": "module",
@@ -10,9 +10,11 @@
     "deploy": "wrangler deploy",
     "build": "node build.mjs",
     "check": "node test/check-links.mjs",
-    "test": "node test/check-links.mjs && node test/test-sync.mjs && node test/test-worker.mjs",
+    "test": "node test/check-links.mjs && node test/test-sync.mjs && node test/test-worker.mjs && node test/test-finder.mjs && node test/test-admin-gate.mjs",
     "test:sync": "node test/test-sync.mjs",
-    "test:worker": "node test/test-worker.mjs"
+    "test:worker": "node test/test-worker.mjs",
+    "test:finder": "node test/test-finder.mjs",
+    "test:admin": "node test/test-admin-gate.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

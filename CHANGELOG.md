@@ -1,5 +1,31 @@
 # Changelog
 
+## 3.1.0
+
+### Added
+- **Specimen papers from PapaCambridge.** Every subject page now has a *Specimen papers* section (chips per specimen set,
+  plus **Show all** to list the newest sets in one go). Specimen papers and specimen mark schemes are now recognised
+  separately (`_sp_` / `_sm_` files) and appear on the same paper row. Specimen sets no longer clutter the exam-year list
+  and have their own previous/next navigation.
+- **Profile customisation** (`public/profile.js`): avatar colour and emoji, short bio, qualification, main board,
+  up to six subjects, exam date with a countdown, and an accent colour that re-themes buttons and highlights with a live
+  preview. The Overview page shows a personal strip with one-tap subject shortcuts into the paper finder.
+  Settings are stored in Supabase (new columns, see the end of `sql/schema.sql`) and fall back to the browser when the
+  columns have not been added yet.
+- Tests: `test/test-finder.mjs` (specimen parsing) and `test/test-admin-gate.mjs` (members never receive admin UI).
+
+### Changed
+- **Admin UI removed for members.** The Admin review menu item, moderation page, paper-import panel and sync link are no
+  longer in the page markup. They live in `public/admin-tools.js`, which `app.js` downloads only for a verified admin and
+  which is torn down again on sign-out. `/admin` sends signed-in non-admins back to the site. Public wording no longer
+  mentions administrators.
+- `app.js` is now limited to public features; `paperdb.js` exposes `window.LevelupPapers` for the admin tools.
+- Profile dialog rebuilt with three tabs (About you, Study goals, Look & feel); the role field is gone.
+
+### Fixed
+- The resource submission form looked for a `type="submit"` button that did not exist, so the button was never disabled
+  while sending.
+
 ## 3.0.0 — full refine
 
 ### Fixed

@@ -13,6 +13,10 @@
 5. **Project Settings → API**: copy the *Project URL* and the **publishable / anon** key.
    Never use a `service_role` or `sb_secret_` key anywhere in this project.
 
+### Profile customisation (optional but recommended)
+`sql/schema.sql` ends with a *profile customisation* block that adds bio, avatar, level, board, subjects, exam date and accent columns.
+Re-run the whole file after updating. If you skip it, everything still works but those settings are saved only in each visitor's browser.
+
 ### Make yourself admin
 Sign up on the site and confirm the email, then edit the email in `sql/make-admin.sql` and run it in the SQL editor.
 Roles can only be changed from the SQL editor or by an existing admin; the site never accepts a role from the browser.

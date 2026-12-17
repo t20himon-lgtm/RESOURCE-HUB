@@ -4,7 +4,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 
 const PUBLIC_FILES = [
   "index.html", "admin.html", "styles.css", "admin.css",
-  "app.js", "auth.js", "admin.js", "supabase-loader.js", "browse.js", "papers.js", "paperdb.js",
+  "app.js", "auth.js", "profile.js", "admin.js", "admin-tools.js", "supabase-loader.js", "browse.js", "papers.js", "paperdb.js",
   "papacambridge.js", "papacambridge-data.js", "cambridge-official-pages.js"
 ].map(f => `public/${f}`);
 const WORKER_FILES = ["src/worker.js", "src/sync.mjs", "src/papa-parse.mjs", "wrangler.jsonc"];
