@@ -9,7 +9,7 @@ body:not(.authorized) .wrap{display:none}.gate{max-width:560px;margin:12vh auto;
 </style>
 </head>
 <body>
-<section class="gate" id="gate" aria-live="polite"><div class="eyebrow">LEVELUP · RESTRICTED AREA</div><h1>Checking admin access…</h1><p id="gateMessage">Verifying your signed-in account.</p><p><a href="/">Return to Resource Hub / sign in ↗</a></p></section>
+<section class="gate" id="gate" aria-live="polite"><div class="eyebrow">LEVELUP · RESTRICTED AREA</div><h1>Checking admin access…</h1><p id="gateMessage">Verifying your signed-in account.</p><p><a href="/">Return to Resource Hub / sign in ↗</a></p><p id="diagnostic" class="small">If this check takes too long, reload after signing in on the main site.</p></section>
 <main class="wrap">
 <div class="top"><div><div class="eyebrow">LEVELUP · CONTENT OPERATIONS</div><h1>Sync dashboard</h1><p>Monitor PapaCambridge discovery, inspect new listings, and run a protected manual batch.</p></div><a class="back" href="/">← Back to resource hub</a></div>
 <section class="panel"><div class="row"><button id="run">Run one sync batch</button><button class="secondary" id="refresh">Refresh status</button></div><div class="status" id="message" aria-live="polite">Status has not been loaded yet.</div><p class="small">Manual synchronization uses your refreshed Supabase session. The Worker independently verifies your Admin role before starting a batch.</p></section>
@@ -18,29 +18,161 @@ body:not(.authorized) .wrap{display:none}.gate{max-width:560px;margin:12vh auto;
 <section class="panel"><div class="top"><div><div class="eyebrow">DISCOVERY FEED</div><h2 style="margin:4px 0">Recently discovered</h2></div><span class="small" id="feedCount"></span></div><div class="feed" id="feed"><div class="empty">Loading updates…</div></div></section>
 <footer class="status">This dashboard reports the data returned by your Worker. It does not prove that every historical PDF exists or is reachable.</footer>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1" onerror="this.onerror=null;var fallback=document.createElement('script');fallback.src='https://unpkg.com/@supabase/supabase-js@2.120.1';fallback.onload=function(){window.dispatchEvent(new Event('levelup-supabase-ready'))};fallback.onerror=function(){window.dispatchEvent(new Event('levelup-supabase-failed'))};document.head.appendChild(fallback)"></script>
 <script src="/config.js"></script>
 <script>
-const $=id=>document.getElementById(id);let adminSessionToken="",adminClient=null;
-(async function verifyAdmin(){
-  const cfg=window.LEVELUP_CONFIG||{};
-  if(!cfg.supabaseUrl||!cfg.supabaseKey||!window.supabase){$("gateMessage").textContent="Login is not configured. Set the Supabase URL and publishable key, then sign in from the main site.";return;}
-  try{
-    adminClient=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-    const {data:{session},error}=await adminClient.auth.getSession();
-    if(error) throw error;
-    if(!session){$("gateMessage").textContent="Sign in to the main Resource Hub using your administrator account, then reopen this dashboard.";return;}
-    adminSessionToken=session.access_token;
-    const {data:profile,error:profileError}=await adminClient.from("profiles").select("role").eq("id",session.user.id).maybeSingle();
-    if(profileError) throw profileError;
-    if(profile?.role!=="admin"){$("gateMessage").textContent="Access denied. This dashboard is available to Admin accounts only. Your current role is Member.";return;}
-    document.body.classList.add("authorized");$("gate").hidden=true;
-  }catch(e){$("gateMessage").textContent="Could not verify administrator access: "+(e.message||"unknown error");}
-})();
-const api=async(path,opts={})=>{const r=await fetch(path,{cache:'no-store',...opts});let d;try{d=await r.json()}catch{throw new Error(`Server returned HTTP ${r.status} with an unreadable response`)}if(!r.ok)throw new Error(d.error||`Request failed (${r.status})`);return d};
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function renderFeed(items=[]){$('count').textContent=items.length;$('feedCount').textContent=`Showing ${items.length} updates`;if(!items.length){$('feed').innerHTML='<div class="empty">No new items have been recorded yet. The first pass creates a baseline.</div>';return}$('feed').innerHTML=items.map(x=>`<article class="item"><div class="item-head"><span class="tag">${esc(x.kind||'update')}${x.older?' · older session':''}</span><span class="small">${esc(x.t?new Date(x.t).toLocaleString(): '')}</span></div><p>${esc(x.text||'New resource discovered')}</p>${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open on PapaCambridge ↗</a>`:''}${Array.isArray(x.links)?x.links.map(l=>l.view?` · <a href="${esc(l.view)}" target="_blank" rel="noopener noreferrer">${esc(l.title||'View file')}</a>`:'').join(''):''}</article>`).join('')}
-async function refresh(){ $('message').textContent='Loading latest Worker status…';try{const d=await api('/api/updates');$('enabled').textContent=d.enabled?'Connected':'Not configured';$('enabled').className=d.enabled?'good':'bad';const s=d.state||{};const total=Number(s.total)||0,cursor=Number(s.cursor)||0,pct=total?Math.min(100,Math.round(cursor/total*100)):0;$('total').textContent=total||'—';$('cursor').textContent=`${cursor} / ${total||'—'}`;$('percent').textContent=`${pct}%`;$('progress').style.width=pct+'%';$('lastRun').textContent=s.lastRun?new Date(s.lastRun).toLocaleString():'Not run yet';$('passDay').textContent=s.passDay||'—';$('lastError').textContent=s.lastError||'None reported';$('lastError').className='status '+(s.lastError?'bad':'good');const deep=s.deep||{};$('deep').textContent=`Subject index ${Number(deep.i)||0} · session index ${Number(deep.j)||0} · cycle ${Number(deep.cycle)||0}`;renderFeed(d.updates||[]);$('message').textContent=d.enabled?'Connected to the sync status endpoint.':'PAPA_KV is not configured; sync storage is unavailable.';$('message').className='status '+(d.enabled?'good':'bad')}catch(e){$('message').textContent=e.message;$('message').className='status bad'}}
-$('refresh').addEventListener('click',refresh);$('run').addEventListener('click',async()=>{const b=$('run');b.disabled=true;b.textContent='Running…';$('message').textContent='Manual batch started. This may take a little while.';try{if(!adminClient)throw new Error('Admin session is unavailable. Reload and sign in again.');const {data:{session},error:sessionError}=await adminClient.auth.refreshSession();if(sessionError)throw sessionError;if(!session)throw new Error('Your session expired. Sign in again.');const {data:profile,error:profileError}=await adminClient.from('profiles').select('role').eq('id',session.user.id).maybeSingle();if(profileError)throw profileError;if(profile?.role!=='admin')throw new Error('Admin access could not be verified.');adminSessionToken=session.access_token;const d=await api('/api/sync',{method:'POST',headers:{Authorization:`Bearer ${adminSessionToken}`}});$('message').textContent=`Batch complete · checked ${d.checked??0} · new items ${d.newItems??0} · errors ${(d.errors||[]).length}`;$('message').className='status '+((d.errors||[]).length?'warning':'good');if((d.errors||[]).length)$('lastError').textContent=d.errors.join(' · ');await refresh()}catch(e){$('message').textContent=e.message;$('message').className='status bad'}finally{b.disabled=false;b.textContent='Run one sync batch'}});
-refresh();
+const $ = id => document.getElementById(id);
+let adminClient = null;
+let adminSessionToken = "";
+let refreshInFlight = false;
+
+const setMessage = (message, kind = "") => {
+  $("message").textContent = message;
+  $("message").className = `status ${kind}`;
+};
+const api = async (path, options = {}) => {
+  const response = await fetch(path, {
+    cache: "no-store",
+    ...options,
+    signal: options.signal || AbortSignal.timeout(15000)
+  });
+  let data;
+  try { data = await response.json(); }
+  catch { throw new Error(`Server returned HTTP ${response.status} with an unreadable response.`); }
+  if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
+  return data;
+};
+const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+}[char]));
+
+function renderFeed(items = []) {
+  $("count").textContent = items.length;
+  $("feedCount").textContent = `Showing ${items.length} updates`;
+  if (!items.length) {
+    $("feed").innerHTML = '<div class="empty">No new items have been recorded yet. The first pass creates a baseline.</div>';
+    return;
+  }
+  $("feed").innerHTML = items.map(item => {
+    const safeLinks = Array.isArray(item.links) ? item.links.filter(link => {
+      try { return new URL(link.view).protocol === "https:"; } catch { return false; }
+    }) : [];
+    let safeUrl = "";
+    try { const parsed = new URL(item.url); if (parsed.protocol === "https:") safeUrl = parsed.href; } catch {}
+    return `<article class="item"><div class="item-head"><span class="tag">${esc(item.kind || "update")}${item.older ? " · older session" : ""}</span><span class="small">${esc(item.t ? new Date(item.t).toLocaleString() : "")}</span></div><p>${esc(item.text || "New resource discovered")}</p>${safeUrl ? `<a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">Open source ↗</a>` : ""}${safeLinks.map(link => `<p><a href="${esc(new URL(link.view).href)}" target="_blank" rel="noopener noreferrer">${esc(link.title || "View file")} ↗</a></p>`).join("")}</article>`;
+  }).join("");
+}
+
+async function refresh() {
+  if (refreshInFlight) return;
+  refreshInFlight = true;
+  try {
+    setMessage("Loading latest Worker status…");
+    const data = await api("/api/updates");
+    $("enabled").textContent = data.enabled ? "Connected" : "Not configured";
+    $("enabled").className = data.enabled ? "good" : "bad";
+    const state = data.state || {};
+    const total = Math.max(0, Number(state.total) || 0);
+    const cursor = Math.max(0, Number(state.cursor) || 0);
+    const percent = total ? Math.min(100, Math.round(cursor / total * 100)) : 0;
+    $("total").textContent = total || "—";
+    $("cursor").textContent = `${cursor} / ${total || "—"}`;
+    $("percent").textContent = `${percent}%`;
+    $("progress").style.width = `${percent}%`;
+    $("lastRun").textContent = state.lastRun ? new Date(state.lastRun).toLocaleString() : "Not run yet";
+    $("passDay").textContent = state.passDay || "—";
+    $("lastError").textContent = state.lastError || "None reported";
+    $("lastError").className = `status ${state.lastError ? "bad" : "good"}`;
+    const deep = state.deep || {};
+    $("deep").textContent = `Subject index ${Number(deep.i) || 0} · session index ${Number(deep.j) || 0} · cycle ${Number(deep.cycle) || 0}`;
+    renderFeed(data.updates || []);
+    setMessage(data.enabled ? "Connected to the sync status endpoint." : "PAPA_KV is not configured; sync storage is unavailable.", data.enabled ? "good" : "bad");
+  } catch (error) {
+    setMessage(error.message || "Could not load dashboard status.", "bad");
+  } finally {
+    refreshInFlight = false;
+  }
+}
+
+async function waitForSupabase() {
+  if (window.supabase?.createClient) return;
+  await new Promise((resolve, reject) => {
+    window.addEventListener("levelup-supabase-ready", resolve, { once: true });
+    window.addEventListener("levelup-supabase-failed", () => reject(new Error("The Supabase client could not load from either CDN.")), { once: true });
+  });
+}
+
+async function verifyAdmin() {
+  const config = window.LEVELUP_CONFIG || {};
+  if (!config.supabaseUrl || !config.supabaseKey) {
+    $("gateMessage").textContent = "Login is not configured. Add SUPABASE_URL and the Supabase publishable/anon key to Cloudflare Worker variables.";
+    return;
+  }
+  try {
+    await waitForSupabase();
+    adminClient = window.supabase.createClient(config.supabaseUrl, config.supabaseKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    let { data, error } = await adminClient.auth.getSession();
+    if (error) throw error;
+    if (!data?.session) {
+      const refreshed = await adminClient.auth.refreshSession();
+      if (refreshed.error) throw refreshed.error;
+      data = refreshed.data;
+    }
+    const session = data?.session;
+    if (!session) {
+      $("gateMessage").textContent = "No active session found. Sign in on the main Resource Hub with your Admin account, then reopen /admin-sync.";
+      return;
+    }
+    adminSessionToken = session.access_token;
+    const { data: profile, error: profileError } = await adminClient
+      .from("profiles").select("role").eq("id", session.user.id).maybeSingle();
+    if (profileError) throw new Error(`Could not verify your profile role: ${profileError.message}. Check the profiles SELECT policy in Supabase.`);
+    if (profile?.role !== "admin") {
+      $("gateMessage").textContent = "This account does not have the Admin role. The profiles table must contain role = admin for this user.";
+      return;
+    }
+    document.body.classList.add("authorized");
+    $("gate").hidden = true;
+    await refresh();
+  } catch (error) {
+    $("gateMessage").textContent = `Could not verify administrator access: ${error.message || "unknown error"}`;
+  }
+}
+
+$("refresh").addEventListener("click", refresh);
+$("run").addEventListener("click", async () => {
+  const button = $("run");
+  button.disabled = true;
+  button.textContent = "Running…";
+  setMessage("Verifying your Admin session…");
+  try {
+    if (!adminClient) throw new Error("Admin session is unavailable. Reload and sign in again.");
+    const { data, error } = await adminClient.auth.refreshSession();
+    if (error) throw error;
+    const session = data?.session;
+    if (!session) throw new Error("Your session expired. Sign in again.");
+    const { data: profile, error: profileError } = await adminClient
+      .from("profiles").select("role").eq("id", session.user.id).maybeSingle();
+    if (profileError) throw profileError;
+    if (profile?.role !== "admin") throw new Error("Admin access could not be verified.");
+    adminSessionToken = session.access_token;
+    const result = await api("/api/sync", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${adminSessionToken}` }
+    });
+    const errors = Array.isArray(result.errors) ? result.errors : [];
+    setMessage(`Batch complete · checked ${result.checked ?? 0} · new items ${result.newItems ?? 0} · errors ${errors.length}`, errors.length ? "warning" : "good");
+    if (errors.length) $("lastError").textContent = errors.join(" · ");
+    await refresh();
+  } catch (error) {
+    setMessage(error.message || "The sync batch failed.", "bad");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Run one sync batch";
+  }
+});
+
+verifyAdmin();
 </script></body></html>

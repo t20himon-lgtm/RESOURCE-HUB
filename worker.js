@@ -3,8 +3,21 @@
 import { PC, parsePage } from "./papa-parse.mjs";
 import { runBatch } from "./sync.mjs";
 
-const json = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), {
-  status, headers: { "content-type": "application/json; charset=utf-8", ...extra } });
+const SECURITY_HEADERS = {
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "x-frame-options": "DENY",
+  "permissions-policy": "camera=(), microphone=(), geolocation=()",
+  "cross-origin-opener-policy": "same-origin"
+};
+const secure = response => {
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(SECURITY_HEADERS)) headers.set(key, value);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+};
+const json = (o, status = 200, extra = {}) => secure(new Response(JSON.stringify(o), {
+  status, headers: { "content-type": "application/json; charset=utf-8", ...extra }
+}));
 
 // Supabase publishable/anon keys are public. Never expose a secret key, including
 // legacy JWT service_role keys whose role is encoded in the token payload.
@@ -96,12 +109,12 @@ async function syncApi(request, url, env, ctx) {
     // Verify the real Supabase session and Admin role server-side; never trust a browser role flag.
     try {
       const headers = { apikey: env.SUPABASE_ANON_KEY, authorization: `Bearer ${sessionToken}` };
-      const userResponse = await fetch(`${supabaseOrigin}/auth/v1/user`, { headers });
+      const userResponse = await fetch(`${supabaseOrigin}/auth/v1/user`, { headers, signal: AbortSignal.timeout(8000) });
       if (!userResponse.ok) return json({ error: "admin authentication required" }, 403);
       const user = await userResponse.json();
       if (!user?.id) return json({ error: "admin authentication required" }, 403);
       const profileUrl = `${supabaseOrigin}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role`;
-      const profileResponse = await fetch(profileUrl, { headers });
+      const profileResponse = await fetch(profileUrl, { headers, signal: AbortSignal.timeout(8000) });
       if (!profileResponse.ok) return json({ error: "admin role could not be verified" }, 403);
       const profiles = await profileResponse.json();
       if (profiles?.[0]?.role !== "admin") return json({ error: "admin access required" }, 403);
@@ -128,18 +141,24 @@ export default {
     const { pathname } = url;
     if (pathname === "/api/papa") return papa(request, url, ctx);
     if (pathname === "/api/updates" || pathname === "/api/directory" || pathname === "/api/sync") return syncApi(request, url, env, ctx);
+    // Stable aliases prevent dashboard links from failing when users omit the .html suffix.
+    if (["/admin", "/admin/", "/admin-sync", "/admin-sync/"].includes(pathname)) {
+      const assetUrl = new URL(request.url);
+      assetUrl.pathname = "/admin-sync.html";
+      return secure(await env.ASSETS.fetch(new Request(assetUrl, request)));
+    }
     if (pathname === "/config.js") {
       const key = (env.SUPABASE_ANON_KEY || "").trim();
       if (isSecretSupabaseKey(key)) {
-        return new Response("// refused: secret key detected. Use the anon/publishable key.", {
-          status: 500, headers: { "content-type": "application/javascript" } });
+        return secure(new Response("// refused: secret key detected. Use the anon/publishable key.", {
+          status: 500, headers: { "content-type": "application/javascript" } }));
       }
       const cfg = { supabaseUrl: (env.SUPABASE_URL || "").trim(), supabaseKey: key };
-      return new Response(`window.LEVELUP_CONFIG = ${JSON.stringify(cfg)};\n`, {
+      return secure(new Response(`window.LEVELUP_CONFIG = ${JSON.stringify(cfg)};\n`, {
         headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "no-store" }
-      });
+      }));
     }
-    if (PUBLIC_ASSETS.has(pathname)) return env.ASSETS.fetch(request);
-    return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+    if (PUBLIC_ASSETS.has(pathname)) return secure(await env.ASSETS.fetch(request));
+    return secure(new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } }));
   }
 };

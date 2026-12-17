@@ -25,6 +25,8 @@ assert.equal(res.status, 401);
 // Publishable keys are allowed; Supabase secret and legacy service-role JWTs are refused.
 res = await worker.fetch(req('/config.js'), env({ SUPABASE_URL: 'https://project.supabase.co', SUPABASE_ANON_KEY: 'sb_publishable_public' }), { waitUntil() {} });
 assert.equal(res.status, 200);
+assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+assert.equal(res.headers.get('x-frame-options'), 'DENY');
 res = await worker.fetch(req('/config.js'), env({ SUPABASE_URL: 'https://project.supabase.co', SUPABASE_ANON_KEY: 'sb_secret_private' }), { waitUntil() {} });
 assert.equal(res.status, 500);
 const payload = Buffer.from(JSON.stringify({ role: 'service_role' })).toString('base64url');
@@ -37,6 +39,7 @@ assert.equal(res.status, 500);
 for (const path of ['/', '/index.html', '/admin-sync.html', '/styles.css', '/app.js', '/auth.js', '/browse.js', '/papers.js', '/paperdb.js', '/papacambridge.js', '/papacambridge-data.js', '/cambridge-official-pages.js']) {
   res = await worker.fetch(req(path), env({}), { waitUntil() {} });
   assert.equal(res.status, 200, `${path} should be served from the root asset folder`);
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff', `${path} should include security headers`);
 }
 for (const path of ['/schema.sql', '/papers.sql', '/sync.mjs', '/wrangler.jsonc', '/package.json', '/test-worker.mjs']) {
   res = await worker.fetch(req(path), env({}), { waitUntil() {} });

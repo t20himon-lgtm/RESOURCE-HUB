@@ -1,6 +1,8 @@
 {
-  "name": "levelup",
+  "name": "resource-hub",
   "private": true,
+  "version": "2.1.0",
+  "engines": { "node": ">=22.0.0" },
   "type": "module",
   "scripts": {
     "build": "node build.mjs",

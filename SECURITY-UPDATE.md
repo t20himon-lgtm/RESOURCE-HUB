@@ -35,3 +35,10 @@ Do not expose the Supabase `service_role` / `sb_secret_` key in frontend code, G
 
 ## Deployment reminder
 After updating the repository, deploy the Worker and static assets together. Run the complete `schema.sql` in Supabase SQL Editor if it has not already been applied. No `SYNC_TOKEN` is required; configure only the Supabase URL, publishable key, and KV binding.
+
+
+## 2.1.0 hardening
+- Added `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`, and `Cross-Origin-Opener-Policy` to Worker responses.
+- Added bounded timeouts to Supabase identity and role verification requests.
+- Admin feed links are now accepted only when they resolve to HTTPS URLs, and text is HTML-escaped before rendering.
+- The Admin page refreshes the Supabase session before checking the profile role and before invoking the protected endpoint.

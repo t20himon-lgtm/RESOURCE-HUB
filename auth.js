@@ -1,4 +1,4 @@
-(() => {
+const initializeAuth = () => {
   const $ = s => document.querySelector(s);
   const dlg = $("#authDialog"), msg = $("#authMsg"), form = $("#authForm");
   const profileDlg = $("#profileDialog"), profileForm = $("#profileForm");
@@ -136,4 +136,13 @@
     if (event === "PASSWORD_RECOVERY") { form.reset(); setMode("new"); if (!dlg.open) dlg.showModal(); }
   });
   if (!db) { render(); welcome(); }
-})();
+};
+
+if (window.supabase?.createClient) initializeAuth();
+else {
+  window.addEventListener("levelup-supabase-ready", initializeAuth, { once: true });
+  window.addEventListener("levelup-supabase-failed", () => {
+    const message = document.querySelector("#authMsg");
+    if (message) message.textContent = "The login library could not load. Check your connection and reload the page.";
+  }, { once: true });
+}

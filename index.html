@@ -116,7 +116,7 @@
     </section>
     <section class="page" id="page-admin">
       <div class="page-head"><div><div class="eyebrow">CONTENT MANAGEMENT</div><h1>Admin <span class="gradient">dashboard</span></h1><p>Review community submissions and monitor the shared resource library.</p></div><span class="pill">Member / Admin</span></div>
-      <p><a class="primary-btn" href="/admin-sync.html" style="display:inline-block;text-decoration:none;margin:0 0 14px">Open PapaCambridge sync dashboard ↗</a></p>
+      <p><a class="primary-btn" href="/admin-sync" style="display:inline-block;text-decoration:none;margin:0 0 14px">Open PapaCambridge sync dashboard ↗</a></p>
       <p id="adminAccessStatus" class="admin-warning" role="status">Checking administrator permissions…</p>
       <div id="adminContent" hidden>
         <div class="admin-stats"><div><small>PENDING</small><b id="pendingCount">0</b></div><div><small>APPROVED</small><b id="approvedCount">0</b></div><div><small>REJECTED</small><b id="rejectedCount">0</b></div></div>
@@ -155,7 +155,7 @@
   </dialog>
   <script src="app.js"></script>
   <script src="papers.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1" onerror="this.onerror=null;var fallback=document.createElement('script');fallback.src='https://unpkg.com/@supabase/supabase-js@2.120.1';fallback.onload=function(){window.dispatchEvent(new Event('levelup-supabase-ready'))};fallback.onerror=function(){window.dispatchEvent(new Event('levelup-supabase-failed'))};document.head.appendChild(fallback)"></script>
   <script src="config.js"></script>
   <script src="auth.js"></script>
   <script src="paperdb.js"></script>

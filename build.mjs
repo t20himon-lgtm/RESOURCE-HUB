@@ -12,6 +12,11 @@ if (missing.length) {
   console.error(`Build failed. Missing required files: ${missing.join(", ")}`);
   process.exit(1);
 }
+const adminHtml = await (await import("node:fs/promises")).readFile("admin-sync.html", "utf8");
+if (!adminHtml.includes("@supabase/supabase-js@2.120.1") || !adminHtml.includes("verifyAdmin();")) {
+  console.error("Build failed: Admin dashboard SDK or initialization check is missing.");
+  process.exit(1);
+}
 const key = (process.env.SUPABASE_ANON_KEY || "").trim();
 if (key.startsWith("sb_secret_") || /service_role/i.test(key)) {
   console.error("ERROR: do not use a Supabase secret/service_role key. Use the anon/publishable key.");

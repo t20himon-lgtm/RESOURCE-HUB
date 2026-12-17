@@ -123,3 +123,13 @@ Everything lives in this one folder, with no generated the project root folder. 
 - Sync batches use a 36-operation default budget with a hard 45-operation ceiling and reserve capacity for saving progress.
 - Temporary subject-page failures keep the cursor in place for retry on the next run. Three consecutive failures are reported and deferred to the next daily pass.
 - The sync records provider links and metadata only; it does not guarantee that every Cambridge paper is publicly available.
+
+
+## Modernisation update (2.1.0)
+
+- Browser Supabase client updated to `@supabase/supabase-js` 2.120.1 (pinned) with a CDN fallback.
+- Admin dashboard initialization now has explicit session refresh, role checks, request timeouts, safer feed-link validation, and clearer error states.
+- Worker responses now include baseline browser security headers; Supabase user/profile verification has an 8-second timeout.
+- Node.js 22 or newer is the supported local tooling baseline.
+- The project remains a single-folder deployment; no `dist/` directory is generated.
+- Cloudflare KV remains eventually consistent and does not provide atomic distributed locks. This project does not claim cross-isolate mutual exclusion; avoid running overlapping manual and scheduled syncs.

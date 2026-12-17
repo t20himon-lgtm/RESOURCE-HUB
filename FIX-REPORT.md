@@ -24,3 +24,12 @@
 - The parser only enables CAIE. Other exam boards need a verified, permitted source and a separate parser.
 - KV is eventually consistent and is not a transactional lock. Avoid manually starting multiple sync batches at the same time as a scheduled run.
 - A successful build/test does not verify the live Cloudflare KV binding, Supabase policies, or live provider parsing. Those require deployment/runtime checks.
+
+
+## Release 2.1.0 follow-up
+- Updated Supabase browser SDK to 2.120.1 and added a fallback CDN; the main site now waits for the fallback before initializing auth.
+- Reworked Admin startup so it waits for the SDK, refreshes sessions, checks the Admin profile, and gives explicit error feedback.
+- Added HTTPS validation for external links in the Admin discovery feed.
+- Added baseline security headers to Worker responses and 8-second timeouts for Supabase identity and role verification.
+- Extended Worker tests to assert security headers.
+- See `CHANGELOG-2.1.0.md` for verification scope and remaining limitations.
