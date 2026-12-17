@@ -1,0 +1,25 @@
+# Repository and local tooling
+.git/
+.wrangler/
+node_modules/
+.dev.vars*
+
+# Worker/build source (bundled separately by Wrangler)
+worker.js
+sync.mjs
+papa-parse.mjs
+build.mjs
+package.json
+wrangler.jsonc
+
+# Internal scripts and tests
+*.mjs
+
+# Internal documentation, audits, seed data and database scripts
+*.md
+*.csv
+*.sql
+*.txt
+
+# Example-only configuration
+config.example.js
