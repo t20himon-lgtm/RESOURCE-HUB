@@ -1,6 +1,7 @@
 // Serves /config.js from Cloudflare runtime variables, /api/papa (PapaCambridge listing reader); everything else is static assets.
 // Having this script is what allows "Variables and secrets" on the Worker.
 import { PC, parsePage } from "./papa-parse.mjs";
+import { runBatch } from "./sync.mjs";
 
 const json = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), {
   status, headers: { "content-type": "application/json; charset=utf-8", ...extra } });
@@ -25,11 +26,42 @@ async function papa(request, url, ctx) {
   return res;
 }
 
+// Subject directory bundled with the site (papacambridge-data.js), used as the starting point for the sync.
+async function bundled(env) {
+  const r = await env.ASSETS.fetch("https://assets.invalid/papacambridge-data.js");
+  const m = /window\.PAPA\s*=\s*([\s\S]*?);?\s*$/.exec((await r.text()).trim());
+  return JSON.parse(m[1]).levels.map(({ id, label, page, items }) => ({ id, label, page, items }));
+}
+const sync = (env, extra = {}) => runBatch({ kv: env.PAPA_KV, bundled: () => bundled(env), budget: Number(env.SYNC_BUDGET) || 40, ...extra });
+
+async function syncApi(request, url, env, ctx) {
+  if (!env.PAPA_KV) return json({ enabled: false, updates: [], levels: null });
+  if (url.pathname === "/api/updates") {
+    const [updates, state] = await Promise.all([env.PAPA_KV.get("updates", "json"), env.PAPA_KV.get("state", "json")]);
+    return json({ enabled: true, updates: (updates || []).slice(0, 60), state: state && { passDay: state.passDay, cursor: state.cursor, total: state.total, lastRun: state.lastRun, lastError: state.lastError } }, 200, { "cache-control": "public, max-age=300" });
+  }
+  if (url.pathname === "/api/directory") {
+    const dir = await env.PAPA_KV.get("directory", "json");
+    return json({ enabled: true, levels: dir ? dir.levels : null, updated: dir && dir.updated }, 200, { "cache-control": "public, max-age=3600" });
+  }
+  // POST /api/sync with "Authorization: Bearer <SYNC_TOKEN>" runs one batch now (for testing).
+  if (url.pathname === "/api/sync") {
+    const token = (env.SYNC_TOKEN || "").trim();
+    if (request.method !== "POST" || !token || request.headers.get("authorization") !== `Bearer ${token}`) return json({ error: "not allowed" }, 403);
+    return json(await sync(env, { budget: 45 }));
+  }
+  return json({ error: "not found" }, 404);
+}
+
 export default {
+  async scheduled(event, env, ctx) {
+    if (env.PAPA_KV) ctx.waitUntil(sync(env));
+  },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const { pathname } = url;
     if (pathname === "/api/papa") return papa(request, url, ctx);
+    if (pathname === "/api/updates" || pathname === "/api/directory" || pathname === "/api/sync") return syncApi(request, url, env, ctx);
     if (pathname === "/config.js") {
       const key = (env.SUPABASE_ANON_KEY || "").trim();
       if (/^sb_secret_/.test(key) || /service_role/i.test(key)) {

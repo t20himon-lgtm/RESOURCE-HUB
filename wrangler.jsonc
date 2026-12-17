@@ -4,6 +4,10 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-16",
   "build": { "command": "node build.mjs" },
+  // Daily sync: runs every 15 minutes in small batches and finishes one full pass per day.
+  "triggers": { "crons": ["*/15 * * * *"] },
+  // To turn the sync on: run `npx wrangler kv namespace create PAPA_KV`, then remove the // below and paste the id.
+  // "kv_namespaces": [{ "binding": "PAPA_KV", "id": "PASTE_KV_ID_HERE" }],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

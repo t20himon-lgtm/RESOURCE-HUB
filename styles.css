@@ -112,3 +112,55 @@ button.pc-link:hover,button.pc-link:focus-visible{border-color:#a99aff}
 .src-card h3{margin:0 0 4px}.src-card p{color:var(--muted);margin:0 0 12px}
 .src-card div{display:flex;flex-wrap:wrap;gap:8px}
 #page-papers .pc-grid{max-height:60vh;overflow:auto}
+
+/* Cambridge past-paper finder (pf-) */
+.papa-dir{max-width:1000px}
+.pf-search{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:20px}
+.search-wrap.pf-big{padding:0 18px;border-radius:12px;font-size:24px}
+.pf-big input{font-size:17px;min-height:56px;padding:0}
+.pf-levels{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pf-chip{background:#101729;border:1px solid var(--line);color:#d4daea;border-radius:30px;padding:10px 16px;font-size:13px;font-weight:600;min-height:40px;transition:border-color .15s,background .15s}
+.pf-chip:hover,.pf-chip:focus-visible{border-color:#a99aff}
+.pf-chip.on{background:#332d57;border-color:#a99aff;color:#fff}
+.pf-h{font:700 15px Manrope;margin:24px 0 12px}
+.pf-count{color:var(--muted);font-size:13px;margin:14px 2px}
+.pf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.pf-card{display:block;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px 16px;color:inherit;min-height:64px}
+button.pf-card:hover,button.pf-card:focus-visible{border-color:#a99aff;transform:translateY(-1px)}
+.pf-card b{display:block;font-size:14px}
+.pf-card small{display:block;color:#a3adc2;font-size:12px;margin-top:5px}
+.pf-card.off{opacity:.5;cursor:not-allowed}
+.pf-crumbs{font-size:13px;color:#a3adc2;margin:2px 0 16px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.pf-crumbs i{font-style:normal;color:#5c6682;margin:0 4px}
+.pf-crumbs button{background:none;border:0;color:#c0b1ff;padding:6px 0;font-size:13px;font-weight:600}
+.pf-crumbs span{color:#e8eaf3}
+.pf-title{font:800 22px Manrope;letter-spacing:-.5px;margin:0 0 6px}
+.pf-title small{display:block;font:500 13px 'DM Sans';color:#a3adc2;letter-spacing:0;margin-top:5px}
+.pf-tools,.pf-sessbar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.pf-tools{justify-content:flex-start;margin:4px 0 8px}
+.pf-ext,a.pf-ext{color:#c0b1ff;font-size:13px;font-weight:600;text-decoration:none}
+.pf-ext:hover{text-decoration:underline}
+.pf-years{display:flex;flex-direction:column;gap:8px}
+.pf-year{display:flex;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;flex-wrap:wrap}
+.pf-year>b{font:800 18px Manrope;min-width:56px}
+.pf-year>div{display:flex;gap:8px;flex-wrap:wrap}
+.pf-nav{display:flex;gap:8px;flex-wrap:wrap}
+.pf-papers{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.pf-row{display:flex;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;flex-wrap:wrap}
+.pf-paper{font:700 14px Manrope;min-width:78px}
+.pf-files{display:flex;gap:10px;flex-wrap:wrap;flex:1}
+.pf-file{display:inline-flex;border:1px solid #414568;border-radius:9px;overflow:hidden;background:#101729}
+.pf-view,.pf-dl{color:#d6cfff;text-decoration:none;font-size:13px;font-weight:600;padding:10px 14px;display:inline-flex;align-items:center;min-height:40px}
+.pf-dl{border-left:1px solid #414568;padding:10px 13px;color:#8fe0b9}
+.pf-view:hover,.pf-dl:hover,.pf-view:focus-visible,.pf-dl:focus-visible{background:#2b2750}
+.pf-load{font-size:13px}
+.pf-about{margin-top:24px;color:var(--muted);font-size:13px}
+.pf-about summary{cursor:pointer;color:#c0b1ff;font-weight:600}
+.pf-about p{line-height:1.7;max-width:720px}.pf-about a{color:#c0b1ff}
+@media(max-width:760px){.pf-search{padding:14px}.pf-big input{font-size:16px}.pf-grid{grid-template-columns:1fr 1fr}.pf-card{padding:13px}.pf-year{gap:10px}.pf-row{flex-direction:column;align-items:flex-start;gap:8px}.pf-files{width:100%}}
+@media(max-width:420px){.pf-grid{grid-template-columns:1fr}}
+.pf-sub{font:500 12px 'DM Sans';color:#a3adc2;margin-left:8px}
+.pf-newlist{display:flex;flex-direction:column;gap:8px}
+.pf-new{display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:left;background:var(--panel);border:1px solid #3c3764;border-radius:12px;padding:12px 14px;color:inherit;font-size:13px;min-height:44px}
+.pf-new:hover,.pf-new:focus-visible{border-color:#a99aff}
+.pf-new small{color:#8fe0b9;font-size:12px;white-space:nowrap}

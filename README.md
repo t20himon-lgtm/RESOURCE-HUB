@@ -24,6 +24,14 @@ A responsive, no-build static web application for a multi-board study resource d
 - Responsive desktop and mobile layout.
 - Supabase SQL starter schema and setup notes.
 
+## Past paper finder (Cambridge)
+
+The Past papers page opens on a single search box. Type a subject or code (for example 9709, maths, cs), optionally narrow by qualification, then pick a year and exam series. Each paper shows its Question paper and Mark scheme side by side (tap the name to view, ↓ to download), with Newer/Older session buttons and a Recently opened list saved in this browser. The finder lives in `papacambridge.js`; styles are the `pf-` block at the end of `styles.css`.
+
+## Daily sync
+
+A Cron-triggered job in the Worker checks PapaCambridge daily for new subjects, sessions and files and shows them in a "New on PapaCambridge" list. See `SYNC-SYSTEM.md` for setup (needs a KV namespace) and limits.
+
 ## PapaCambridge subject directory
 
 `papacambridge-data.js` lists 357 CAIE subject entries (AS & A Level 114, IGCSE 148, O Level 58 and Pre-U 37) with their third-party page slugs. `subject-catalogue.csv` and `missing-subjects.csv` provide a spreadsheet audit against the official individual-paper seed. `papacambridge.js` renders it at the top of the Past papers page (level tabs + search), and Browse > CAIE > subject adds an "Open on PapaCambridge" link. PapaCambridge is a third-party site, so these links are kept separate from the official-source database, which still only accepts exam-board URLs. Picking a subject shows its years, then the paper types (question papers, mark schemes, inserts, grade thresholds, examiner reports), then each paper with **View PDF** (PapaCambridge's viewer page) and **Download** (PapaCambridge's own download link). The browser can't read PapaCambridge directly, so `worker.js` exposes `/api/papa?slug=...`, which fetches that one PapaCambridge listing page (fixed host, slug-validated, cached 1 hour) and `papa-parse.mjs` turns it into JSON. It needs the Worker, so it works on the deployed site or with `npx wrangler dev`, not by opening index.html as a file; without it the page falls back to a link. LevelUp never copies or re-hosts the PDFs. Subjects PapaCambridge marks "No Content Available" are shown greyed out. To refresh, re-read the three index pages and regenerate the data file.

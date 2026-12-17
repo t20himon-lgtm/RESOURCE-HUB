@@ -1,0 +1,125 @@
+// Daily PapaCambridge sync. Runs inside the Worker on a Cron Trigger (see wrangler.jsonc).
+// It checks the subject directory and the newest sessions of each subject, remembers what it saw in
+// Cloudflare KV, and records what is NEW (subjects, sessions, files) in an updates feed.
+// It stores link metadata only. It never downloads, copies or re-hosts any PDF.
+import { PC, parsePage } from "./papa-parse.mjs";
+
+// Boards handled by the sync. Only add a board once a permitted source and its page layout are confirmed.
+export const BOARDS = {
+  caie: { label: "Cambridge (CAIE)", path: "caie", enabled: true }
+  // edexcel: { label: "Pearson Edexcel", path: "edexcel", enabled: false },
+};
+
+const UA = { "user-agent": "LevelUpHub-Sync/1.0 (daily metadata check of public listing pages)", accept: "text/html" };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|winter|summer|specimen";
+const SESSION_SLUG = new RegExp(`-(19|20)\\d{2}-(${MONTHS})`);
+export const yearOf = l => { const m = /\b((?:19|20)\d{2})\b/.exec(l); return m ? +m[1] : 0; };
+export const rankOf = l => /oct|nov|winter/i.test(l) ? 0 : /may|jun|summer/i.test(l) ? 1 : /feb|mar/i.test(l) ? 2 : 3;
+const text = h => h.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+class RateLimit extends Error {}
+
+// Reads a level index page (e.g. /papers/caie/as-and-a-level) into [name, codes, slug, noContent] rows.
+export function parseIndex(html, prefix) {
+  const out = new Map(), re = /<a\b[^>]*?\bhref=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let m;
+  while ((m = re.exec(html))) {
+    let u; try { u = new URL(m[1].replace(/&amp;/g, "&"), PC + "/papers/caie/"); } catch { continue; }
+    const mm = u.origin === PC && /^\/papers\/caie\/([a-z0-9-]+)\/?$/.exec(u.pathname);
+    if (!mm) continue;
+    const slug = mm[1];
+    if (!slug.startsWith(prefix + "-") || SESSION_SLUG.test(slug) || /syllabus|topical|specimen|past-papers$/.test(slug)) continue;
+    const label = text(m[2]), codes = [...new Set(slug.match(/(?<=-)\d{4}(?=-|$)/g) || [])];
+    if (!codes.length) continue;
+    const name = label.replace(/no content available/ig, "").replace(/\(?\b\d{4}\b\)?/g, "").replace(/\s+/g, " ").trim() || slug;
+    out.set(slug, [name, codes.join(" & "), slug, /no content/i.test(label) ? 1 : 0]);
+  }
+  return [...out.values()];
+}
+
+export async function runBatch(opt) {
+  const B = { left: opt.budget ?? 40, kv: opt.kv, fetch: opt.fetch ?? fetch, delay: opt.delay ?? 400 };
+  const now = (opt.now ? opt.now() : new Date()), iso = now.toISOString(), day = iso.slice(0, 10);
+  const report = { checked: 0, newItems: 0, errors: [], idle: false };
+  const kvGet = async k => { B.left--; return B.kv.get(k, "json"); };
+  const kvPut = async (k, v) => { B.left--; await B.kv.put(k, JSON.stringify(v)); };
+  const page = async path => {
+    B.left--; await wait(B.delay);
+    const r = await B.fetch(`${PC}/papers/caie/${path}`, { headers: UA, redirect: "follow" });
+    if (r.status === 429 || r.status === 503) throw new RateLimit(`PapaCambridge returned ${r.status}`);
+    if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+    return r.text();
+  };
+
+  let state = (await kvGet("state")) || { cursor: 0, passDay: "", total: 0 };
+  let dir = await kvGet("directory"), dirChanged = false;
+  if (!dir) { dir = { levels: await opt.bundled(), updated: iso }; dirChanged = true; }
+  const flat = () => dir.levels.flatMap(l => l.items.map(it => ({ level: l, it })));
+  let list = flat();
+  if (state.cursor >= list.length && state.passDay === day) { report.idle = true; return report; }
+
+  const fresh = [];
+  const add = u => { fresh.push({ t: iso, ...u }); report.newItems++; };
+
+  try {
+    if (state.cursor >= list.length || !state.passDay) {            // start a new daily pass
+      const r = await B.fetch(`${PC}/robots.txt`, { headers: UA }); B.left--;
+      if (!r.ok) throw new Error(`Cannot verify robots.txt (HTTP ${r.status}); sync paused.`);
+      let wild = false; const dis = [];
+      for (const raw of (await r.text()).split(/\r?\n/)) {
+        const line = raw.split("#")[0].trim(); if (!line.includes(":")) continue;
+        const [k, ...v] = line.split(":"), val = v.join(":").trim(), key = k.trim().toLowerCase();
+        if (key === "user-agent") wild = val === "*"; else if (wild && key === "disallow" && val) dis.push(val);
+      }
+      if (dis.some(rule => rule === "/" || "/papers/caie/".startsWith(rule))) throw new Error("robots.txt disallows /papers/caie/; sync paused.");
+      for (const L of dir.levels) {                                  // add new subjects, never delete
+        if (!L.page) continue;
+        let found; try { found = parseIndex(await page(L.page), L.page); } catch (e) { if (e instanceof RateLimit) throw e; report.errors.push(`${L.label} index: ${e.message}`); continue; }
+        if (found.length < Math.ceil(L.items.length * 0.6)) { report.errors.push(`${L.label} index: parsed only ${found.length} of ${L.items.length} known subjects, so the directory was left unchanged.`); continue; }
+        for (const f of found) {
+          const have = L.items.find(i => i[2] === f[2]);
+          if (!have) { L.items.push(f); dirChanged = true; add({ kind: "subject", level: L.id, name: f[0], code: f[1], slug: f[2], text: `New subject: ${f[0]} ${f[1]}` }); }
+          else if (have[3] && !f[3]) { have[3] = 0; dirChanged = true; add({ kind: "subject", level: L.id, name: f[0], code: f[1], slug: f[2], text: `${f[0]} ${f[1]} now has files` }); }
+        }
+      }
+      state = { ...state, cursor: 0, passDay: day }; list = flat();
+    }
+    while (B.left >= 12 && state.cursor < list.length) {
+      const { level, it } = list[state.cursor], [name, code, slug, nc] = it;
+      if (!nc) {
+        try {
+          const snap = await kvGet("snap:" + slug), top = parsePage(await page(slug), slug);
+          const cur = { sessions: top.sessions.map(s => s.slug), files: {} };
+          const newS = snap ? top.sessions.filter(s => !snap.sessions.includes(s.slug)) : [];
+          newS.forEach(s => add({ kind: "session", level: level.id, name, code, slug, sess: s, text: `${name} ${code}: ${s.label.replace(/-/g, " ")}` }));
+          const dated = top.sessions.filter(s => yearOf(s.label)).sort((a, b) => yearOf(b.label) - yearOf(a.label) || rankOf(a.label) - rankOf(b.label));
+          const targets = [...new Map([...dated.slice(0, 2), ...newS.filter(s => yearOf(s.label)).slice(0, 2)].map(s => [s.slug, s])).values()];
+          for (const s of targets) {
+            if (B.left < 8) break;
+            const prev0 = snap && snap.files && snap.files[s.slug];
+            let pg; try { pg = parsePage(await page(s.slug), s.slug); } catch (e) { if (e instanceof RateLimit) throw e; report.errors.push(`${s.slug}: ${e.message}`); if (prev0) cur.files[s.slug] = prev0; continue; }
+            const keys = pg.files.map(f => new URL(f.viewer || f.download).pathname + "|" + (f.file || ""));
+            cur.files[s.slug] = keys;
+            const prev = snap && snap.files && snap.files[s.slug];
+            if (prev) {
+              const added = pg.files.filter((f, i) => !prev.includes(keys[i]));
+              if (added.length) add({ kind: "file", level: level.id, name, code, slug, sess: s, count: added.length,
+                text: `${name} ${code} ${s.label.replace(/-/g, " ")}: ${added.length} new file${added.length === 1 ? "" : "s"} (${added.slice(0, 3).map(f => f.title).join(", ")}${added.length > 3 ? ", …" : ""})` });
+            }
+          }
+          if (!snap || JSON.stringify([snap.sessions, snap.files]) !== JSON.stringify([cur.sessions, cur.files])) await kvPut("snap:" + slug, cur);
+        } catch (e) { if (e instanceof RateLimit) throw e; report.errors.push(`${slug}: ${e.message}`); }
+      }
+      state.cursor++; report.checked++;
+    }
+  } catch (e) { report.errors.push(e.message); }
+
+  state.total = list.length; state.lastRun = iso; state.lastError = report.errors[0] || "";
+  if (fresh.length) {
+    const old = (await kvGet("updates")) || [], seen = new Set(old.map(u => `${u.kind}|${u.sess ? u.sess.slug : u.slug}|${u.text}`));
+    await kvPut("updates", [...fresh.filter(u => !seen.has(`${u.kind}|${u.sess ? u.sess.slug : u.slug}|${u.text}`)), ...old].slice(0, 300));
+  }
+  if (dirChanged) { dir.updated = iso; await kvPut("directory", dir); }
+  await kvPut("state", state);
+  return report;
+}
